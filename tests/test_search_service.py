@@ -186,3 +186,58 @@ class TestSearchServiceLogic:
         filters = call_kwargs["filters"]
         assert filters.motif_tags == ["sky"]
         assert filters.color_tags == ["blue"]
+
+    def test_falls_back_to_vector_only_when_filter_yields_zero(self) -> None:
+        """フィルタ適用検索が0件のとき、フィルタなしで再検索する。
+
+        抽出タグがインデックスに存在しない場合 (例: night タグ付き作品ゼロ)、
+        MatchAny フィルタが全件除外するため、純粋ベクトル検索に
+        フォールバックして結果を返す。
+        """
+        query_parser, embedding_client, qdrant_repo, reranker = _mock_deps()
+        # 1回目 (フィルタあり) = 0件、2回目 (フィルタなし) = 1件
+        qdrant_repo.search.side_effect = [[], [_make_search_result()]]
+
+        with (
+            patch("services.search.app._query_parser", query_parser),
+            patch("services.search.app._embedding_client", embedding_client),
+            patch("services.search.app._qdrant_repo", qdrant_repo),
+            patch("services.search.app._reranker", reranker),
+        ):
+            from services.search.app import app
+
+            client = TestClient(app, raise_server_exceptions=False)
+            response = client.post("/api/artworks/search", json={"query": "夜の情景"})
+
+        assert response.status_code == 200
+        assert qdrant_repo.search.call_count == 2
+        first_call = qdrant_repo.search.call_args_list[0]
+        second_call = qdrant_repo.search.call_args_list[1]
+        assert first_call.kwargs["filters"] is not None
+        assert second_call.kwargs["filters"] is None
+        assert len(response.json()["items"]) == 1
+
+    def test_no_fallback_when_filterless_search_yields_zero(self) -> None:
+        """フィルタなし検索が0件でも再検索しない (フォールバック対象外)。"""
+        query_parser, embedding_client, qdrant_repo, reranker = _mock_deps()
+        query_parser.parse.return_value = ParsedQuery(
+            semantic_query="abstract feeling",
+            filters=QueryFilters(motif_tags=[], color_tags=[]),
+            boosts=QueryBoosts(brightness_min=None),
+        )
+        qdrant_repo.search.return_value = []
+        reranker.rerank.return_value = []
+
+        with (
+            patch("services.search.app._query_parser", query_parser),
+            patch("services.search.app._embedding_client", embedding_client),
+            patch("services.search.app._qdrant_repo", qdrant_repo),
+            patch("services.search.app._reranker", reranker),
+        ):
+            from services.search.app import app
+
+            client = TestClient(app, raise_server_exceptions=False)
+            response = client.post("/api/artworks/search", json={"query": "abstract"})
+
+        assert response.status_code == 200
+        assert qdrant_repo.search.call_count == 1

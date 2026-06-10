@@ -161,12 +161,26 @@ def search_artworks(req: SearchRequest) -> SearchResponse:
         color_tags=parsed.filters.color_tags,
     )
 
+    has_filters = bool(filters.motif_tags or filters.color_tags)
     try:
         candidates = _qdrant_repo.search(
             query_vector=query_vector,
-            filters=filters if filters.motif_tags or filters.color_tags else None,
+            filters=filters if has_filters else None,
             limit=req.limit,
         )
+        # 抽出タグがインデックスに存在しない場合 (例: night タグ付き作品ゼロ)、
+        # MatchAny フィルタが全件除外して 0 件になる。その際はフィルタを外して
+        # 純粋ベクトル検索にフォールバックする。
+        if has_filters and not candidates:
+            logger.info(
+                "Filter yielded 0 results, falling back to vector-only search: %s",
+                filters,
+            )
+            candidates = _qdrant_repo.search(
+                query_vector=query_vector,
+                filters=None,
+                limit=req.limit,
+            )
     except Exception as e:
         logger.error("Qdrant search error: %s", e)
         raise HTTPException(status_code=503, detail="Vector database unavailable") from e

@@ -463,3 +463,77 @@ class TestFallback:
         parser = QueryParser()
         result = parser.parse("穏やかな雰囲気")
         assert len(result.semantic_query) > 0
+
+
+class TestMorphemeBoundary:
+    """形態素境界チェックによる部分文字列誤爆防止の回帰テスト。
+
+    Phase 0 ベースライン計測で発見: 短い辞書表現が複合語の内部に
+    部分文字列マッチして無関係なフィルタを生成していた。
+    """
+
+    def test_impressionism_does_not_match_elephant(self) -> None:
+        """「印象派」の「象」が elephant に誤爆しない。"""
+        from services.search.query_parser import QueryParser
+
+        result = QueryParser().parse("印象派の作品")
+        assert "elephant" not in result.filters.motif_tags
+
+    def test_rough_sketch_does_not_match_eggplant(self) -> None:
+        """「ラフなスケッチ」の「なス」が eggplant (なす) に誤爆しない。"""
+        from services.search.query_parser import QueryParser
+
+        result = QueryParser().parse("ラフなスケッチ")
+        assert "eggplant" not in result.filters.motif_tags
+
+    def test_nostalgic_does_not_match_barrel(self) -> None:
+        """「ノスタルジック」の「タル」が barrel に誤爆しない。"""
+        from services.search.query_parser import QueryParser
+
+        result = QueryParser().parse("ノスタルジックな雰囲気")
+        assert "barrel" not in result.filters.motif_tags
+
+    def test_scene_does_not_match_mask(self) -> None:
+        """「場面」の「面」が mask に誤爆しない。"""
+        from services.search.query_parser import QueryParser
+
+        result = QueryParser().parse("劇的で迫力のある場面")
+        assert "mask" not in result.filters.motif_tags
+
+    def test_landscape_does_not_match_wind(self) -> None:
+        """「風景」の「風」が wind に誤爆しない (tree は維持)。"""
+        from services.search.query_parser import QueryParser
+
+        result = QueryParser().parse("木のある風景")
+        assert "wind" not in result.filters.motif_tags
+        assert "tree" in result.filters.motif_tags
+
+    def test_weather_does_not_match_heaven(self) -> None:
+        """「天気」の「天」が heaven に誤爆しない (storm は維持)。"""
+        from services.search.query_parser import QueryParser
+
+        result = QueryParser().parse("嵐のような荒れた天気")
+        assert "heaven" not in result.filters.motif_tags
+        assert "storm" in result.filters.motif_tags
+
+    def test_legitimate_single_kanji_motif_still_matches(self) -> None:
+        """境界が揃った単漢字モチーフ (海) は引き続き抽出される。"""
+        from services.search.query_parser import QueryParser
+
+        result = QueryParser().parse("海の絵")
+        assert "sea" in result.filters.motif_tags
+
+    def test_katakana_motif_still_matches(self) -> None:
+        """カタカナ表記モチーフ (ネコ) は引き続き抽出される。"""
+        from services.search.query_parser import QueryParser
+
+        result = QueryParser().parse("ネコの絵")
+        assert "cat" in result.filters.motif_tags
+
+    def test_adjective_color_still_matches(self) -> None:
+        """い形容詞の色 (青い) は形態素単位で抽出される。"""
+        from services.search.query_parser import QueryParser
+
+        result = QueryParser().parse("青い空")
+        assert "blue" in result.filters.color_tags
+        assert "sky" in result.filters.motif_tags
