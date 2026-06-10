@@ -29,20 +29,16 @@ def _make_test_image() -> bytes:
 
 @pytest.fixture(scope="module")
 def storage_client():
-    """Firebase Storage エミュレーターに接続するクライアント。"""
-    import firebase_admin
-    import firebase_admin.storage as fb_storage
+    """Firebase Storage エミュレーターに接続するクライアント。
 
-    # エミュレーター用のダミー設定で初期化
-    try:
-        app = firebase_admin.get_app("emulator_test")
-    except ValueError:
-        app = firebase_admin.initialize_app(
-            None,
-            {"storageBucket": "test-bucket"},
-            name="emulator_test",
-        )
-    bucket = fb_storage.bucket(app=app)
+    firebase_admin はエミュレーターでも資格情報を eager 解決して ADC を要求するため、
+    FirebaseStorageClient のエミュレーターパス (匿名資格情報 + google-cloud-storage) を
+    再利用してバケットを得る。
+    """
+    from services.ingestion.firebase_storage import FirebaseStorageClient
+
+    client = FirebaseStorageClient(credentials_path="", bucket_name="test-bucket")
+    bucket = client._bucket
     yield bucket
 
     # テスト後のクリーンアップ
@@ -121,3 +117,42 @@ class TestFirebaseStorageWithEmulator:
 
         # クリーンアップ
         blob.delete()
+
+
+class TestFirebaseStorageClientEmulatorInit:
+    """FirebaseStorageClient のエミュレーター初期化と upload/exists/url の統合テスト。
+
+    FIREBASE_STORAGE_EMULATOR_HOST がセットされている前提 (モジュール skipif でガード)。
+    __init__ の匿名資格情報パスを実際に通す。
+    """
+
+    _BUCKET = "test-bucket-init"
+
+    def _client(self):
+        from services.ingestion.firebase_storage import FirebaseStorageClient
+
+        return FirebaseStorageClient(credentials_path="", bucket_name=self._BUCKET)
+
+    def test_upload_blob_exists_download_roundtrip(self) -> None:
+        """upload_image → blob_exists → download_image が往復する。"""
+        client = self._client()
+        path = "met-seed/test_upload_001.jpg"
+        payload = _make_test_image()
+
+        assert client.blob_exists(path) is False
+        client.upload_image(path, payload, content_type="image/png")
+        try:
+            assert client.blob_exists(path) is True
+            assert client.list_images("met-seed/").count(path) == 1
+            assert client.download_image(path) == payload
+        finally:
+            client._bucket.blob(path).delete()
+
+    def test_get_public_url_uses_emulator_host(self) -> None:
+        """エミュレーター時の get_public_url はローカル v0 URL を返す。"""
+        client = self._client()
+        url = client.get_public_url("met-seed/met-123.jpg")
+        host = os.environ["FIREBASE_STORAGE_EMULATOR_HOST"]
+        assert url == (
+            f"http://{host}/v0/b/{self._BUCKET}/o/met-seed%2Fmet-123.jpg?alt=media"
+        )

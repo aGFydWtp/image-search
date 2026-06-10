@@ -30,6 +30,9 @@ class Settings(BaseSettings):
 
     # LM Studio (Qwen2.5-VL)
     lm_studio_url: str = "http://localhost:1234"
+    # 空文字なら model 未指定 (LM Studio の既定/JITに委ねる従来動作)。
+    # 複数モデルロード時に決定論的にするには明示する。
+    lm_studio_model: str = ""
 
     # SigLIP2 Embedding Service
     embedding_service_url: str = "http://localhost:8100"
@@ -54,4 +57,7 @@ class Settings(BaseSettings):
     service_name: str = "image-search"
     env_name: str = "local"
 
-    model_config = {"env_file": ".env", "env_prefix": ""}
+    # extra="ignore": FIREBASE_STORAGE_EMULATOR_HOST / GOOGLE_CLOUD_PROJECT など
+    # Settings のフィールドではない環境変数 (os.environ 経由で別途読まれる) が存在しても
+    # 起動を妨げないようにする。
+    model_config = {"env_file": ".env", "env_prefix": "", "extra": "ignore"}
