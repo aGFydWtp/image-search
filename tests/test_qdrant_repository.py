@@ -267,6 +267,139 @@ class TestSearch:
         assert client.query_points.call_args.kwargs.get("query_filter") is not None
 
 
+class TestSearchMulti:
+    """search_multi() は複数 named vector を 1 RPC で検索する。"""
+
+    @staticmethod
+    def _scored_point(artwork_id: str, score: float) -> ScoredPoint:
+        return ScoredPoint(
+            id=1,
+            version=0,
+            score=score,
+            payload={
+                "artwork_id": artwork_id,
+                "title": "Sunset",
+                "artist_name": "Artist",
+                "thumbnail_url": "https://example.com/thumb.jpg",
+            },
+            vector=None,
+        )
+
+    def test_uses_query_batch_points_with_resolver_collection(self) -> None:
+        client = MagicMock()
+        client.query_batch_points.return_value = [
+            MagicMock(points=[]),
+            MagicMock(points=[]),
+        ]
+        repo, resolver = _make_repo(client, resolver_target="artworks_v3")
+
+        repo.search_multi(
+            query_vector=_make_vector(),
+            using=["text_semantic", "image_semantic"],
+            filters=None,
+            limit=10,
+        )
+
+        resolver.resolve.assert_called_once()
+        client.query_batch_points.assert_called_once()
+        kwargs = client.query_batch_points.call_args.kwargs
+        assert kwargs["collection_name"] == "artworks_v3"
+
+    def test_requests_follow_using_order(self) -> None:
+        """戻り値は using と同順・同数 (系統の順序保証)。"""
+        client = MagicMock()
+        client.query_batch_points.return_value = [
+            MagicMock(points=[self._scored_point("text-hit", 0.9)]),
+            MagicMock(points=[self._scored_point("image-hit", 0.8)]),
+        ]
+        repo, _ = _make_repo(client)
+
+        branches = repo.search_multi(
+            query_vector=_make_vector(),
+            using=["text_semantic", "image_semantic"],
+            filters=None,
+            limit=10,
+        )
+
+        requests = client.query_batch_points.call_args.kwargs["requests"]
+        assert [r.using for r in requests] == ["text_semantic", "image_semantic"]
+        assert len(branches) == 2
+        assert branches[0][0].artwork_id == "text-hit"
+        assert branches[1][0].artwork_id == "image-hit"
+
+    def test_applies_same_filter_to_all_branches(self) -> None:
+        client = MagicMock()
+        client.query_batch_points.return_value = [
+            MagicMock(points=[]),
+            MagicMock(points=[]),
+        ]
+        repo, _ = _make_repo(client)
+
+        repo.search_multi(
+            query_vector=_make_vector(),
+            using=["text_semantic", "image_semantic"],
+            filters=SearchFilters(motif_tags=["sky"], color_tags=["blue"]),
+            limit=5,
+        )
+
+        requests = client.query_batch_points.call_args.kwargs["requests"]
+        assert all(r.filter is not None for r in requests)
+        assert requests[0].filter == requests[1].filter
+
+    def test_no_filter_when_filters_none(self) -> None:
+        client = MagicMock()
+        client.query_batch_points.return_value = [MagicMock(points=[])]
+        repo, _ = _make_repo(client)
+
+        repo.search_multi(
+            query_vector=_make_vector(),
+            using=["text_semantic"],
+            filters=None,
+            limit=5,
+        )
+
+        requests = client.query_batch_points.call_args.kwargs["requests"]
+        assert requests[0].filter is None
+
+    def test_passes_limit_and_payload_to_each_request(self) -> None:
+        client = MagicMock()
+        client.query_batch_points.return_value = [
+            MagicMock(points=[]),
+            MagicMock(points=[]),
+        ]
+        repo, _ = _make_repo(client)
+
+        repo.search_multi(
+            query_vector=_make_vector(),
+            using=["text_semantic", "image_semantic"],
+            filters=None,
+            limit=7,
+        )
+
+        requests = client.query_batch_points.call_args.kwargs["requests"]
+        assert all(r.limit == 7 for r in requests)
+        assert all(r.with_payload is True for r in requests)
+
+    def test_maps_results_to_search_result(self) -> None:
+        client = MagicMock()
+        client.query_batch_points.return_value = [
+            MagicMock(points=[self._scored_point("art-001", 0.95)]),
+        ]
+        repo, _ = _make_repo(client)
+
+        branches = repo.search_multi(
+            query_vector=_make_vector(),
+            using=["text_semantic"],
+            filters=None,
+            limit=10,
+        )
+
+        result = branches[0][0]
+        assert result.artwork_id == "art-001"
+        assert result.score == 0.95
+        assert result.title == "Sunset"
+
+
 class TestCount:
     """count() は引数があればその物理名で、なければ Resolver で。"""
 

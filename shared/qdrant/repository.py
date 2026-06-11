@@ -18,6 +18,7 @@ from qdrant_client.models import (
     MatchAny,
     PayloadSchemaType,
     PointStruct,
+    QueryRequest,
     VectorParams,
 )
 
@@ -173,17 +174,60 @@ class QdrantRepository:
             with_payload=True,
         )
 
-        return [
-            SearchResult(
-                artwork_id=point.payload.get("artwork_id", ""),
-                title=point.payload.get("title", ""),
-                artist_name=point.payload.get("artist_name", ""),
-                thumbnail_url=point.payload.get("thumbnail_url", ""),
-                score=point.score,
-                payload=dict(point.payload),
+        return [self._to_search_result(point) for point in response.points]
+
+    def search_multi(
+        self,
+        query_vector: list[float],
+        using: list[str],
+        filters: SearchFilters | None,
+        limit: int,
+    ) -> list[list[SearchResult]]:
+        """同一クエリベクトルで複数 named vector を 1 RPC でまとめて検索する。
+
+        Args:
+            query_vector: 全系統に共通で使うクエリ埋め込み。
+            using: 検索対象の named vector 名 (例: ["text_semantic", "image_semantic"])。
+            filters: payload prefilter。全系統に同一適用する。
+            limit: 系統ごとの取得件数。
+
+        Returns:
+            using と同順・同数の系統別結果リスト (各リストはコサイン降順)。
+        """
+        collection = self._resolver.resolve()
+        query_filter = self._build_filter(filters) if filters else None
+
+        requests = [
+            QueryRequest(
+                query=query_vector,
+                using=vector_name,
+                filter=query_filter,
+                limit=limit,
+                with_payload=True,
             )
-            for point in response.points
+            for vector_name in using
         ]
+        responses = self._client.query_batch_points(
+            collection_name=collection,
+            requests=requests,
+        )
+
+        return [
+            [self._to_search_result(point) for point in response.points]
+            for response in responses
+        ]
+
+    @staticmethod
+    def _to_search_result(point: Any) -> SearchResult:
+        """ScoredPoint を SearchResult へ変換する。"""
+        return SearchResult(
+            artwork_id=point.payload.get("artwork_id", ""),
+            title=point.payload.get("title", ""),
+            artist_name=point.payload.get("artist_name", ""),
+            thumbnail_url=point.payload.get("thumbnail_url", ""),
+            score=point.score,
+            payload=dict(point.payload),
+        )
 
     def count(self, physical_name: str | None = None) -> int:
         """指定物理名 (None なら Resolver 経由) のポイント件数を正確に返す。
