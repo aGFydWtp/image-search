@@ -64,6 +64,26 @@ class TestDockerComposeStructure:
         assert "LM_STUDIO_URL" in env
         assert "EMBEDDING_SERVICE_URL" in env
 
+    def test_search_env_has_lm_studio_endpoint(self) -> None:
+        """search サービスからクエリ書き換え用 LM Studio へ到達できる。"""
+        config = _load_compose()
+        env = config["services"]["search"]["environment"]
+        assert "LM_STUDIO_URL" in env
+
+    def test_lm_studio_model_configurable_for_both_services(self) -> None:
+        """VLM 抽出のモデルをデフォルト依存にせず環境変数で明示できる。"""
+        config = _load_compose()
+        for svc_name in ["ingestion", "search"]:
+            env = config["services"][svc_name]["environment"]
+            assert "LM_STUDIO_MODEL" in env
+
+    def test_search_env_has_rewrite_settings(self) -> None:
+        config = _load_compose()
+        env = config["services"]["search"]["environment"]
+        assert "REWRITE_ENABLED" in env
+        assert "REWRITE_MODEL" in env
+        assert "REWRITE_TIMEOUT_S" in env
+
     def test_ingestion_env_has_qdrant_config(self) -> None:
         config = _load_compose()
         env = config["services"]["ingestion"]["environment"]

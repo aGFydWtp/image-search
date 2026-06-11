@@ -29,6 +29,7 @@ services:
       QDRANT_ALIAS: ${QDRANT_ALIAS:-artworks_current}
       QDRANT_API_KEY: ${QDRANT_API_KEY:-}
       LM_STUDIO_URL: http://host.docker.internal:1234
+      LM_STUDIO_MODEL: ${LM_STUDIO_MODEL:-}
       EMBEDDING_SERVICE_URL: http://host.docker.internal:8100
       FIREBASE_CREDENTIALS_PATH: ${FIREBASE_CREDENTIALS_PATH:-/app/config/firebase-credentials.json}
       FIREBASE_STORAGE_BUCKET: ${FIREBASE_STORAGE_BUCKET:-}
@@ -61,6 +62,11 @@ services:
       QDRANT_ALIAS: ${QDRANT_ALIAS:-artworks_current}
       QDRANT_API_KEY: ${QDRANT_API_KEY:-}
       EMBEDDING_SERVICE_URL: http://host.docker.internal:8100
+      LM_STUDIO_URL: http://host.docker.internal:1234
+      LM_STUDIO_MODEL: ${LM_STUDIO_MODEL:-}
+      REWRITE_ENABLED: ${REWRITE_ENABLED:-true}
+      REWRITE_MODEL: ${REWRITE_MODEL:-}
+      REWRITE_TIMEOUT_S: ${REWRITE_TIMEOUT_S:-5.0}
       VECTOR_DIM: 1152
       LOG_FORMAT: ${LOG_FORMAT:-json}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}

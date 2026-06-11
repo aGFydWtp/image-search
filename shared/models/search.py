@@ -22,6 +22,8 @@ class ParsedQuery(BaseModel):
     semantic_query: str
     filters: QueryFilters
     boosts: QueryBoosts
+    # LLM 書き換え後の英語クエリ (デバッグ・評価用、additive な任意フィールド)。
+    rewritten_query: str | None = None
 
 
 class SearchRequest(BaseModel):

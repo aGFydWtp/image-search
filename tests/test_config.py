@@ -137,6 +137,45 @@ class TestReindexSettingsEnvOverride:
             assert settings.env_name == "staging"
 
 
+class TestRewriteSettingsDefaults:
+    """query-rewrite-rrf-fusion で追加される書き換え設定の既定値。"""
+
+    def test_rewrite_enabled_default_true(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.rewrite_enabled is True
+
+    def test_rewrite_model_default_empty(self) -> None:
+        """空文字なら lm_studio_model を流用する規約。"""
+        with patch.dict("os.environ", {}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.rewrite_model == ""
+
+    def test_rewrite_timeout_default_5s(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.rewrite_timeout_s == 5.0
+
+
+class TestRewriteSettingsEnvOverride:
+    """書き換え設定を環境変数から上書きできる。"""
+
+    def test_rewrite_enabled_override_false(self) -> None:
+        with patch.dict("os.environ", {"REWRITE_ENABLED": "false"}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.rewrite_enabled is False
+
+    def test_rewrite_model_override(self) -> None:
+        with patch.dict("os.environ", {"REWRITE_MODEL": "qwen3-4b"}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.rewrite_model == "qwen3-4b"
+
+    def test_rewrite_timeout_override(self) -> None:
+        with patch.dict("os.environ", {"REWRITE_TIMEOUT_S": "2.5"}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.rewrite_timeout_s == 2.5
+
+
 class TestReindexSettingsValidation:
     """値の妥当性検証。"""
 

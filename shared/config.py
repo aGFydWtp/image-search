@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     # 複数モデルロード時に決定論的にするには明示する。
     lm_studio_model: str = ""
 
+    # クエリ書き換え (LLM、LM Studio 互換 API)
+    rewrite_enabled: bool = True
+    # 空文字なら lm_studio_model を流用する。
+    rewrite_model: str = ""
+    rewrite_timeout_s: float = 5.0
+
     # SigLIP2 Embedding Service
     embedding_service_url: str = "http://localhost:8100"
 

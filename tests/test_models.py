@@ -160,6 +160,42 @@ class TestSearchModels:
         assert pq.filters.motif_tags == ["空"]
         assert pq.boosts.brightness_min == 0.55
 
+    def test_parsed_query_rewritten_query_defaults_to_none(self) -> None:
+        """rewritten_query は additive な任意フィールド (後方互換)。"""
+        pq = ParsedQuery(
+            semantic_query="test",
+            filters=QueryFilters(),
+            boosts=QueryBoosts(),
+        )
+        assert pq.rewritten_query is None
+
+    def test_parsed_query_rewritten_query_can_be_set(self) -> None:
+        pq = ParsedQuery(
+            semantic_query="やさしい風景",
+            filters=QueryFilters(),
+            boosts=QueryBoosts(),
+            rewritten_query="a gentle pastoral landscape",
+        )
+        assert pq.rewritten_query == "a gentle pastoral landscape"
+
+    def test_parsed_query_existing_fields_unchanged(self) -> None:
+        """既存フィールドの削除・型変更がないこと (後方互換)。"""
+        pq = ParsedQuery(
+            semantic_query="test",
+            filters=QueryFilters(motif_tags=["sky"]),
+            boosts=QueryBoosts(brightness_min=0.6),
+        )
+        dumped = pq.model_dump()
+        assert set(dumped.keys()) == {
+            "semantic_query",
+            "filters",
+            "boosts",
+            "rewritten_query",
+        }
+        assert dumped["semantic_query"] == "test"
+        assert dumped["filters"]["motif_tags"] == ["sky"]
+        assert dumped["boosts"]["brightness_min"] == 0.6
+
     def test_search_result_item(self) -> None:
         item = SearchResultItem(
             artwork_id="art_001",
