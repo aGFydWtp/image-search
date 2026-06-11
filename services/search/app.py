@@ -8,14 +8,21 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
+from services.search.fusion import fuse_rrf
 from shared.models.ingestion import IndexRequest, IndexResponse
 from shared.models.search import SearchRequest, SearchResponse
 from shared.qdrant.repository import SearchFilters
 
 logger = logging.getLogger(__name__)
 
+# 融合検索の系統 (named vectors)。同一クエリ埋め込みで両系統を検索し RRF 統合する。
+_SEARCH_BRANCHES = ["text_semantic", "image_semantic"]
+# 系統ごとの取得件数 = limit * この倍率 (融合での取りこぼし防止)。
+_BRANCH_FETCH_MULTIPLIER = 2
+
 # 依存注入用のグローバル（lifespan or テストで設定）
 _query_parser = None
+_query_rewriter = None
 _embedding_client = None
 _qdrant_repo = None
 _resolver = None
@@ -27,13 +34,14 @@ _index_http_client = None
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """アプリ起動時に全依存を初期化する。"""
-    global _query_parser, _embedding_client, _qdrant_repo, _resolver, _reranker
-    global _ingestion_service, _index_http_client
+    global _query_parser, _query_rewriter, _embedding_client, _qdrant_repo, _resolver
+    global _reranker, _ingestion_service, _index_http_client
 
     from services.ingestion.color_extractor import ColorExtractor
     from services.ingestion.image_preprocessor import ImagePreprocessor
     from services.ingestion.pipeline import IngestionService
     from services.search.query_parser import QueryParser
+    from services.search.query_rewriter import QueryRewriter
     from services.search.reranker import Reranker
     from shared.clients.embedding import EmbeddingClient
     from shared.clients.vlm import VLMClient
@@ -72,6 +80,10 @@ async def lifespan(app: FastAPI):
     # Search
     _query_parser = QueryParser()
     _reranker = Reranker()
+    # LLM 書き換えはオプショナル依存: 無効時は生成せず、書き換え失敗時と
+    # 同一の劣化パス (元クエリで融合検索) に合流する。/readyz には関与しない。
+    if settings.rewrite_enabled:
+        _query_rewriter = QueryRewriter(settings=settings)
 
     # Ingestion (for /internal/artworks/index)
     _ingestion_service = IngestionService(
@@ -91,6 +103,8 @@ async def lifespan(app: FastAPI):
     _index_http_client.close()
     _embedding_client.close()
     vlm_client.close()
+    if _query_rewriter is not None:
+        _query_rewriter.close()
     logger.info("Search Service shutdown")
 
 
@@ -148,44 +162,72 @@ def search_artworks(req: SearchRequest) -> SearchResponse:
     # 1. クエリ分解
     parsed = _query_parser.parse(req.query)
 
-    # 2. テキスト埋め込み生成
+    # 2. LLM クエリ書き換え (オプショナル依存)。
+    #    無効時 (rewriter 未生成) と失敗時 (None) は同一の劣化パスに合流し、
+    #    元クエリ由来の semantic_query で検索を継続する (Req 1.3, 5.1, 5.3)。
+    rewritten = _query_rewriter.rewrite(req.query) if _query_rewriter is not None else None
+    if rewritten:
+        parsed.rewritten_query = rewritten
+    embed_query = rewritten if rewritten else parsed.semantic_query
+
+    # 3. テキスト埋め込み生成 (1 本を両系統で共用)
     try:
-        query_vector = _embedding_client.embed_text(parsed.semantic_query)
+        query_vector = _embedding_client.embed_text(embed_query)
     except Exception as e:
         logger.error("Embedding service error: %s", e)
         raise HTTPException(status_code=503, detail="Embedding service unavailable") from e
 
-    # 3. Qdrant prefilter + vector search
+    # 4. Qdrant prefilter + 2 系統融合検索 (text_semantic / image_semantic + RRF)
     filters = SearchFilters(
         motif_tags=parsed.filters.motif_tags,
         color_tags=parsed.filters.color_tags,
     )
 
     has_filters = bool(filters.motif_tags or filters.color_tags)
+    fetch_limit = max(req.limit, _BRANCH_FETCH_MULTIPLIER * req.limit)
+    fallback_used = False
     try:
-        candidates = _qdrant_repo.search(
+        branches = _qdrant_repo.search_multi(
             query_vector=query_vector,
+            using=_SEARCH_BRANCHES,
             filters=filters if has_filters else None,
-            limit=req.limit,
+            limit=fetch_limit,
         )
+        candidates = fuse_rrf(branches, limit=req.limit)
         # 抽出タグがインデックスに存在しない場合 (例: night タグ付き作品ゼロ)、
         # MatchAny フィルタが全件除外して 0 件になる。その際はフィルタを外して
-        # 純粋ベクトル検索にフォールバックする。
+        # フィルタなしの融合検索にフォールバックする (1 回のみ)。
         if has_filters and not candidates:
             logger.info(
-                "Filter yielded 0 results, falling back to vector-only search: %s",
+                "Filter yielded 0 results, falling back to filterless fusion search: %s",
                 filters,
             )
-            candidates = _qdrant_repo.search(
+            branches = _qdrant_repo.search_multi(
                 query_vector=query_vector,
+                using=_SEARCH_BRANCHES,
                 filters=None,
-                limit=req.limit,
+                limit=fetch_limit,
             )
+            candidates = fuse_rrf(branches, limit=req.limit)
+            fallback_used = True
     except Exception as e:
         logger.error("Qdrant search error: %s", e)
         raise HTTPException(status_code=503, detail="Vector database unavailable") from e
 
-    # 4. リランキング
+    logger.info(
+        "fusion search completed",
+        extra={
+            "event": "fusion_search",
+            "branch_hits": {
+                name: len(branch) for name, branch in zip(_SEARCH_BRANCHES, branches)
+            },
+            "fused_count": len(candidates),
+            "fallback_used": fallback_used,
+            "rewrite_applied": rewritten is not None,
+        },
+    )
+
+    # 5. リランキング (元クエリ由来の分解結果のみを使用。書き換えクエリは関与しない)
     items = _reranker.rerank(candidates, parsed)
 
     return SearchResponse(parsed_query=parsed, items=items)

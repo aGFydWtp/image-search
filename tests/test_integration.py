@@ -145,31 +145,35 @@ class TestSearchServiceIntegration:
         embedding.embed_text.return_value = [0.1] * 1152
 
         qdrant = MagicMock()
-        qdrant.search.return_value = [
-            SearchResult(
-                artwork_id="art-001",
-                title="Sky Painting",
-                artist_name="Artist A",
-                thumbnail_url="https://example.com/a.jpg",
-                score=0.92,
-                payload={
-                    "motif_tags": ["sky", "sea"],
-                    "color_tags": ["blue", "green"],
-                    "brightness_score": 0.7,
-                },
-            ),
-            SearchResult(
-                artwork_id="art-002",
-                title="Forest",
-                artist_name="Artist B",
-                thumbnail_url="https://example.com/b.jpg",
-                score=0.85,
-                payload={
-                    "motif_tags": ["tree"],
-                    "color_tags": ["green"],
-                    "brightness_score": 0.4,
-                },
-            ),
+        # 2 系統 (text_semantic / image_semantic) の系統別結果
+        qdrant.search_multi.return_value = [
+            [
+                SearchResult(
+                    artwork_id="art-001",
+                    title="Sky Painting",
+                    artist_name="Artist A",
+                    thumbnail_url="https://example.com/a.jpg",
+                    score=0.92,
+                    payload={
+                        "motif_tags": ["sky", "sea"],
+                        "color_tags": ["blue", "green"],
+                        "brightness_score": 0.7,
+                    },
+                ),
+                SearchResult(
+                    artwork_id="art-002",
+                    title="Forest",
+                    artist_name="Artist B",
+                    thumbnail_url="https://example.com/b.jpg",
+                    score=0.85,
+                    payload={
+                        "motif_tags": ["tree"],
+                        "color_tags": ["green"],
+                        "brightness_score": 0.4,
+                    },
+                ),
+            ],
+            [],
         ]
 
         with (
@@ -198,10 +202,11 @@ class TestSearchServiceIntegration:
         # Qdrant にフィルタが渡された
         # motif_tags はシノニム展開 (海 → sea, ocean 等) で順序・件数が
         # 広がる可能性があるため、core ラベルの包含のみ検証する
-        call_kwargs = qdrant.search.call_args.kwargs
+        call_kwargs = qdrant.search_multi.call_args.kwargs
         assert {"sky", "sea"}.issubset(set(call_kwargs["filters"].motif_tags))
         assert call_kwargs["filters"].color_tags == ["blue"]
-        assert call_kwargs["limit"] == 10
+        # 系統ごとの取得件数は limit の 2 倍 (融合での取りこぼし防止)
+        assert call_kwargs["limit"] == 20
 
         # Reranker がスコア合成してソート
         items = data["items"]
@@ -218,9 +223,10 @@ class TestSearchServiceIntegration:
         embedding.embed_text.return_value = [0.1] * 1152
 
         qdrant = MagicMock()
-        qdrant.search.return_value = [
-            SearchResult("art-001", "Calm", "A", "url", 0.9,
-                         {"motif_tags": [], "color_tags": [], "brightness_score": 0.5}),
+        qdrant.search_multi.return_value = [
+            [SearchResult("art-001", "Calm", "A", "url", 0.9,
+                          {"motif_tags": [], "color_tags": [], "brightness_score": 0.5})],
+            [],
         ]
 
         with (
@@ -235,7 +241,7 @@ class TestSearchServiceIntegration:
             response = client.post("/api/artworks/search", json={"query": "穏やかな雰囲気"})
 
         assert response.status_code == 200
-        call_kwargs = qdrant.search.call_args.kwargs
+        call_kwargs = qdrant.search_multi.call_args.kwargs
         assert call_kwargs["filters"] is None  # フィルタなし
 
 
@@ -255,9 +261,10 @@ class TestAPIEndpointIntegration:
         embedding.embed_text.return_value = [0.1] * 1152
 
         qdrant = MagicMock()
-        qdrant.search.return_value = [
-            SearchResult("art-001", "Title", "Artist", "https://example.com/t.jpg", 0.9,
-                         {"motif_tags": ["sky"], "color_tags": ["blue"], "brightness_score": 0.7}),
+        qdrant.search_multi.return_value = [
+            [SearchResult("art-001", "Title", "Artist", "https://example.com/t.jpg", 0.9,
+                          {"motif_tags": ["sky"], "color_tags": ["blue"], "brightness_score": 0.7})],
+            [],
         ]
 
         with (
@@ -346,12 +353,11 @@ class TestQdrantRepositoryIntegration:
 
     def _make_repo(self):
         from qdrant_client import QdrantClient
+        from qdrant_client.models import CreateAlias, CreateAliasOperation
 
         from shared.config import Settings
         from shared.qdrant.repository import QdrantRepository
         from shared.qdrant.resolver import CollectionResolver
-
-        from qdrant_client.models import CreateAlias, CreateAliasOperation
 
         settings = Settings(
             qdrant_collection="test_artworks_integration",
