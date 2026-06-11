@@ -240,6 +240,34 @@ motif_jp_map の日本語表現を正規化後の部分文字列マッチで当�
 - バグ修正により「誤フィルタで壊滅」は解消したが、回復後のスコアが低水準なのは**純粋ベクトル検索 (SigLIP2 text-text) の品質そのものが低いため**。根本原因分析の通り
 - tag_miss nDCG 0.109 が Phase 1 (LLM クエリ書き換え + image_semantic RRF 融合) のベースラインとなる
 
+## Phase 1 実施結果 (2026-06-11): LLM クエリ書き換え + RRF 融合 — ゲート通過
+
+詳細は [eval-results/phase1-summary.md](eval-results/phase1-summary.md) を参照。スペック: `.kiro/specs/query-rewrite-rrf-fusion/`(全タスク完了)。
+
+### 実装内容
+
+- ③ LLM クエリ書き換え: 日本語クエリ → 英語キャプション風記述への書き換えステップを追加 (`services/search/query_rewriter.py`)。採用モデルは qwen/qwen3.5-9b(チャットテンプレートで thinking 無効化、timeout 5s、失敗時は元クエリで劣化継続)
+- ②の一部: 書き換え後クエリで `text_semantic` + `image_semantic`(保存済み・未使用だった資産)を一括検索し RRF 融合 (k=60, 系統別取得 2×limit) (`services/search/fusion.py`, `shared/qdrant/repository.py`)
+
+### 計測結果 (k=10, tag_hit 21 / tag_miss 13)
+
+| group | Phase 0.5 nDCG@10 | Phase 1 nDCG@10 | ゲート | 判定 |
+|---|---|---|---|---|
+| tag_miss | 0.109 | **0.284** | > 0.109 | ✅ (約 2.6 倍) |
+| tag_hit | 0.779 | **0.827** | ≥ 0.759 | ✅ (悪化なし) |
+| overall | 0.523 | **0.620** | — | 参考 |
+
+### 要因分解と解釈
+
+- **改善の土台は RRF 融合(image_semantic クロスモーダル)の寄与** (tag_miss 0.109 → 0.224)。書き換えがそれをさらに 0.284 へ押し上げる。根本原因分析「SigLIP2 の本来の得意領域はテキスト→画像」の見立て通り
+- 書き換えモデル比較 (qwen3-32b / qwen3.5-35b / qwen3.5-9b) では qwen3.5-9b が tag_miss / overall とも最良。レイテンシも p95 1.4s で目標 (< 2s) 内
+- LM Studio 停止時の劣化パス(融合のみ)でも baseline を上回るため、書き換えは「外れても損しない」追加レイヤーとして機能
+
+### Phase 2 への持ち越し事項
+
+- thinking 有効モデル + `response_format: json_schema`(VLM 抽出)は思考が caption に混入するリスクあり。Phase 2 で VLM プロンプトを英日両キャプション生成に変更する際、json_schema を外して自由生成 + `</think>` 後の JSON 抽出方式への変更を検討
+- 次の作業: ①の **(A) multilingual-e5/BGE-M3 × 英語キャプション** vs **(B) Ruri × 日本語キャプション** のオフライン比較
+
 ## 主要出典
 
 - [SigLIP2 論文 (arXiv:2502.14786)](https://arxiv.org/abs/2502.14786)
