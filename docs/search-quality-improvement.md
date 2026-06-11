@@ -301,6 +301,36 @@ Phase 2 の入口である「①(A) e5/BGE-M3 vs ①(B) Ruri のオフライン�
 1. Phase 2 本実装: `text_semantic` を multilingual-e5-large に置き換え + BM25 sparse 追加で再インデックス (Blue/Green、[runbooks/reindex.md](runbooks/reindex.md))
 2. 3 系統 RRF 融合に切り替えて E2E 計測 (`scripts/eval_search.py`)、リランカー重みの再調整
 
+## Phase 2 本実装 実施結果 (2026-06-11): e5 + BM25 ハイブリッド切替 — ゲート通過
+
+スペック: `.kiro/specs/e5-bm25-hybrid-reindex/`。`text_semantic` を multilingual-e5-large (1024 次元、`query: `/`passage: ` プレフィックス) に置き換え、BM25 sparse (`bm25` named sparse vector、IDF はサーバ側 modifier) を追加し、検索 API を 3 系統 RRF 融合 (`search_mode=hybrid`) に切り替えた。
+
+### 実施内容
+
+- migrate モード (`reindex migrate --target-version aic_v2 --source artworks_aic_v1`) で旧コレクションを scroll 変換。payload・image_semantic はコピー、text_semantic (e5 passage) と bm25 のみ新規計算 (VLM 非依存・決定論的)。380 件を約 17 秒で構築
+- ValidationGate 通過後にエイリアス切替 (`artworks_current` → `artworks_aic_v2`)、`SEARCH_MODE=hybrid` (compose env) と対で切替。ロールバック = `rollback --to aic_v1` + `SEARCH_MODE=legacy` (コード再デプロイ不要、統合スモークで往復確認済み)
+- ValidationGate サンプルは `scripts/build_reindex_samples.py` で schema v2 (e5 1024 次元の事前計算ベクトル + bm25 sparse) に再生成
+- リランカー重みは設定化 (`RERANK_W_*`) のみで既定値 (現行定数と同値) のまま。ゲート通過のため再調整は実施せず (Req 5.5 該当なし)
+
+### 計測結果 (E2E、k=10、tag_hit 21 / tag_miss 13)
+
+| 構成 | tag_miss nDCG@10 | tag_hit nDCG@10 | overall nDCG@10 | ゲート |
+|---|---|---|---|---|
+| **Phase 2 hybrid (text=raw)** ★採用 | **0.647** | **0.978** | **0.851** | ✅ (> 0.284 かつ tag_hit 悪化なし) |
+| Phase 2 hybrid (text=rewritten) | 0.598 | 0.963 | 0.824 | ✅ |
+| Phase 1 (qwen3.5-9b、基準) | 0.284 | 0.827 | — | (基準) |
+
+- **`text_branch_query_source` は raw を採用** (オフライン比較の傾向 raw 0.497 > rewritten 0.480 と整合)。e5 系統は元の日本語クエリ直接埋め込みが最良で、書き換えは image_semantic (SigLIP2) と bm25 の英語系統でのみ使用
+- tag_miss nDCG@10 は 0.284 → **0.647 (+0.363、2.3 倍)**。tag_hit も 0.827 → 0.978 と改善
+- レイテンシ (書き換え込み E2E、ウォーム状態): p50 1.578s / **p95 1.803s** (< 2s 目標内)。コールド込み初回は p95 5.1s (モデルロード・キャッシュ起因) のため、サービス再起動直後はウォームアップ推奨
+- 結果 JSON: [eval-results/phase2-hybrid-raw.json](eval-results/phase2-hybrid-raw.json) / [phase2-hybrid-rewritten.json](eval-results/phase2-hybrid-rewritten.json) / [phase2-latency.json](eval-results/phase2-latency.json)
+
+### 解釈と次のアクション
+
+- 書き換えの位置づけ: text 系統 (e5) は raw 直接でよく、書き換えの寄与は bm25 系統の前提条件 (英語トークナイズ) と image_semantic 用に限定された。書き換え失敗時は bm25 除外 + raw e5 で劣化継続するため、可用性面の依存も低下
+- 旧コレクション `artworks_aic_v1` は安定確認後に `reindex drop-collection artworks_aic_v1` で削除可 (ロールバック猶予として当面保持)
+- Phase 3 (該当なし判定) に進む根拠が整った: recall 0.821 / tag_miss 0.577 の水準でスコア閾値設計が可能
+
 ## 主要出典
 
 - [SigLIP2 論文 (arXiv:2502.14786)](https://arxiv.org/abs/2502.14786)
