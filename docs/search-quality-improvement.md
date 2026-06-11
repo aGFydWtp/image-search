@@ -268,6 +268,39 @@ motif_jp_map の日本語表現を正規化後の部分文字列マッチで当�
 - thinking 有効モデル + `response_format: json_schema`(VLM 抽出)は思考が caption に混入するリスクあり。Phase 2 で VLM プロンプトを英日両キャプション生成に変更する際、json_schema を外して自由生成 + `</think>` 後の JSON 抽出方式への変更を検討
 - 次の作業: ①の **(A) multilingual-e5/BGE-M3 × 英語キャプション** vs **(B) Ruri × 日本語キャプション** のオフライン比較
 
+## Phase 2 オフライン比較 実施結果 (2026-06-11): 採用モデル確定 — ゲート通過
+
+Phase 2 の入口である「①(A) e5/BGE-M3 vs ①(B) Ruri のオフライン比較」を実施。詳細は [eval-results/caption-embedding-summary.md](eval-results/caption-embedding-summary.md) を参照。スペック: `.kiro/specs/caption-embedding-offline-eval/`(全タスク完了)。
+
+### 実施内容
+
+- 単系統ブルートフォース評価ハーネスを新設 (`scripts/eval_caption_embedding.py`)。キャプション埋め込みのみ (RRF 融合・フィルタ・リランカーなし) で候補モデル間の品質差を分離計測。Qdrant は読み取り専用 scroll のみで本番無影響
+- (B) 案の前提データとして、日本語キャプション 380/380 件を VLM 画像再抽出 (qwen3.5-35b-a3b、json_schema 不使用の素テキスト生成) で生成 (`config/eval_captions_ja.json`)。Phase 1 持ち越し事項の「json_schema を外す方式」が日本語キャプションで有効と確認 (思考混入ゼロ)
+- 書き換えクエリは事前固定ファイル (`config/eval_rewritten_queries.json`、fallback 0 件) を全構成で共有し公平比較。rewritten セットは英語キャプション構成のみに適用 (非対称マトリクス)
+- 指標関数は `scripts/eval_metrics.py` に共有モジュール化 (`eval_search.py` と数値同一性を回帰テストで担保)
+
+### 計測結果 (tag_miss nDCG@10、単系統・k=10。構成ごとのベスト)
+
+| 構成 | tag_miss nDCG@10 | tag_hit | overall | ゲート (> 現行 0.109) |
+|---|---|---|---|---|
+| **(A) e5-large-en (raw)** | **0.497** | 0.697 | 0.620 | ✅ |
+| (A') bge-m3-en (raw) | 0.475 | 0.593 | 0.548 | ✅ |
+| (B) ruri-v3-ja (raw) | 0.335 | 0.653 | 0.531 | ✅ |
+| 現行 siglip2 単系統 (raw / rewritten) | 0.109 / 0.143 | 0.113 / 0.210 | 0.112 / 0.184 | (基準) |
+
+※ 本表は単系統ブルートフォース値であり、Phase 1 E2E 値 (tag_miss 0.284、書き換え + RRF 融合込み) とはプロトコルが異なる。e5-large-en は融合なしの単系統だけで Phase 1 E2E 値を大きく超えており、再インデックスに見合う改善幅と判断。
+
+### 採用判定
+
+- **採用: (A) multilingual-e5-large × 既存英語キャプション** (`query: ` / `passage: ` プレフィックス、1024 次元)
+- (B) Ruri v3 は不採用: tag_miss で候補中最下位 (0.335)。日本語キャプションの新規生成・保守コストを正当化する優位性がない。これにより Phase 2 本実装で VLM プロンプトの英日両キャプション生成への変更は**不要**になった (①(B)・②の競合考慮も解消)
+- e5 は raw 0.497 vs rewritten 0.480 とほぼ同等で、書き換え失敗時のフォールバック耐性が高い。書き換えの位置づけ (継続/簡略化) は Phase 2 本実装の E2E 計測で再評価
+
+### 次のアクション
+
+1. Phase 2 本実装: `text_semantic` を multilingual-e5-large に置き換え + BM25 sparse 追加で再インデックス (Blue/Green、[runbooks/reindex.md](runbooks/reindex.md))
+2. 3 系統 RRF 融合に切り替えて E2E 計測 (`scripts/eval_search.py`)、リランカー重みの再調整
+
 ## 主要出典
 
 - [SigLIP2 論文 (arXiv:2502.14786)](https://arxiv.org/abs/2502.14786)
