@@ -7,17 +7,17 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from services.ingestion.reindex import (
+    ReindexOrchestrator,
+    ReindexResult,
+    cli_main,
+)
 from shared.qdrant.alias_admin import (
     AliasAdmin,
     PhysicalCollectionInUseError,
     SwapResult,
 )
 from shared.qdrant.validation import CheckResult, ValidationReport
-from services.ingestion.reindex import (
-    ReindexOrchestrator,
-    ReindexResult,
-    cli_main,
-)
 
 
 def _swap_result(new: str, prev: str | None = None) -> SwapResult:
@@ -82,8 +82,13 @@ class _Stubs:
         self.settings.vector_dim = 1152
 
 
-def _patched_main(argv: list[str], stubs: _Stubs) -> int:
+def _patched_main(
+    argv: list[str], stubs: _Stubs, migrator: MagicMock | None = None
+) -> int:
     """CLI の重い依存を差し替えて cli_main を呼ぶ。"""
+    if migrator is None:
+        migrator = MagicMock()
+        migrator.populate.return_value = iter([True, True])
     with patch("services.ingestion.reindex.Settings", return_value=stubs.settings), \
          patch("services.ingestion.reindex.configure_logging"), \
          patch(
@@ -105,6 +110,14 @@ def _patched_main(argv: list[str], stubs: _Stubs) -> int:
          patch(
              "services.ingestion.reindex._load_sample_vectors",
              return_value=[[0.1] * 4],
+         ), \
+         patch(
+             "services.ingestion.reindex._build_migrator",
+             return_value=migrator,
+         ), \
+         patch(
+             "services.ingestion.reindex._load_sample_vectors_migrate",
+             return_value=[[0.2] * 4],
          ):
         return cli_main(argv)
 
@@ -362,6 +375,94 @@ class TestCatchupCommand:
         ]
         assert len(failed) == 1
         assert getattr(failed[0], "error_type", None) == "ConnectionError"
+
+
+class TestMigrateCommand:
+    """migrate モード (scroll 変換による Blue/Green 再インデックス)。"""
+
+    def _migrator(self) -> MagicMock:
+        migrator = MagicMock()
+        migrator.populate.return_value = iter([True, True])
+        return migrator
+
+    def test_migrate_invokes_orchestrator_with_migrator_populate(self) -> None:
+        stubs = _Stubs()
+        migrator = self._migrator()
+        code = _patched_main(
+            ["migrate", "--target-version", "v2", "--source", "artworks_v1"],
+            stubs,
+            migrator=migrator,
+        )
+
+        assert code == 0
+        migrator.check_preconditions.assert_called_once()
+        stubs.orchestrator.run.assert_called_once()
+        call_kwargs = stubs.orchestrator.run.call_args.kwargs
+        assert call_kwargs["target_collection"] == "artworks_v2"
+        assert call_kwargs["populate"] == migrator.populate
+
+    def test_migrate_dry_run_flag_is_forwarded_and_exit_zero(self) -> None:
+        stubs = _Stubs()
+        stubs.orchestrator.run.return_value = ReindexResult(
+            target_collection="artworks_v2",
+            processed_count=5,
+            failed_count=0,
+            validation_report=_passed_validation(),
+            swap_result=None,
+            swapped=False,
+        )
+        code = _patched_main(
+            [
+                "migrate",
+                "--target-version",
+                "v2",
+                "--source",
+                "artworks_v1",
+                "--dry-run",
+            ],
+            stubs,
+        )
+
+        assert code == 0
+        assert stubs.orchestrator.run.call_args.kwargs["dry_run"] is True
+
+    def test_migrate_precondition_failure_aborts_before_orchestrator(self) -> None:
+        from services.ingestion.migrator import MigrationPreconditionError
+
+        stubs = _Stubs()
+        migrator = self._migrator()
+        migrator.check_preconditions.side_effect = MigrationPreconditionError(
+            "source collection not found"
+        )
+        code = _patched_main(
+            ["migrate", "--target-version", "v2", "--source", "artworks_v1"],
+            stubs,
+            migrator=migrator,
+        )
+
+        assert code == 2
+        stubs.orchestrator.run.assert_not_called()
+
+    def test_migrate_returns_nonzero_on_validation_failure(self) -> None:
+        stubs = _Stubs()
+        stubs.orchestrator.run.return_value = _failed_validation_result(
+            "artworks_v2"
+        )
+        code = _patched_main(
+            ["migrate", "--target-version", "v2", "--source", "artworks_v1"],
+            stubs,
+        )
+        assert code != 0
+
+    def test_migrate_rejects_invalid_source_name(self) -> None:
+        with pytest.raises(SystemExit):
+            cli_main(
+                ["migrate", "--target-version", "v2", "--source", "not_prefixed"]
+            )
+
+    def test_migrate_requires_source(self) -> None:
+        with pytest.raises(SystemExit):
+            cli_main(["migrate", "--target-version", "v2"])
 
 
 class TestNoSubcommand:

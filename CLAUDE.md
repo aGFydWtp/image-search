@@ -46,3 +46,4 @@ Kiro-style Spec Driven Development implementation on AI-DLC (AI Development Life
 
 ## Operational Runbooks
 - Reindex (Blue/Green, zero-downtime): [docs/runbooks/reindex.md](docs/runbooks/reindex.md) — 初期エイリアス作成 / run / dry-run / catchup / rollback / drop-collection / 健全性確認 / 障害判断の 8 シナリオを固定構造 (前提条件 / コマンド / 期待ログ / 成功判定 / 失敗時アクション / チェックリスト) で記載
+- Firebase Storage エミュレータ (データ永続化): [docs/runbooks/firebase-emulator.md](docs/runbooks/firebase-emulator.md) — `--import`/`--export-on-exit` 起動 / 手動エクスポート / 健全性確認 / データ消失時復旧の 4 シナリオを同じ固定構造で記載。エミュレータは `--import` なし起動だと停止時にシード画像が消失する

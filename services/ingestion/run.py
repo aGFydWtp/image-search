@@ -7,19 +7,19 @@ from typing import Any
 
 from qdrant_client import QdrantClient
 
+from services.ingestion.batch import BatchLogger
+from services.ingestion.color_extractor import ColorExtractor
+from services.ingestion.firebase_storage import FirebaseStorageClient
+from services.ingestion.image_preprocessor import ImagePreprocessor
+from services.ingestion.pipeline import IngestionService
 from shared.clients.embedding import EmbeddingClient
 from shared.clients.vlm import VLMClient
 from shared.config import Settings
 from shared.logging import configure_logging
 from shared.qdrant.repository import QdrantRepository
 from shared.qdrant.resolver import AliasNotFoundError, CollectionResolver
+from shared.sparse.bm25 import Bm25Encoder
 from shared.taxonomy.mapper import TaxonomyMapper
-
-from services.ingestion.batch import BatchLogger
-from services.ingestion.color_extractor import ColorExtractor
-from services.ingestion.firebase_storage import FirebaseStorageClient
-from services.ingestion.image_preprocessor import ImagePreprocessor
-from services.ingestion.pipeline import IngestionService
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +44,10 @@ class BatchRunner:
             client=qdrant_client, alias_name=settings.qdrant_alias
         )
         self._qdrant = QdrantRepository(
-            client=qdrant_client, resolver=resolver, vector_dim=settings.vector_dim
+            client=qdrant_client,
+            resolver=resolver,
+            vector_dim=settings.vector_dim,
+            text_vector_dim=settings.text_vector_dim,
         )
         self._physical_collection = settings.qdrant_collection
         self._warn_if_alias_target_differs(resolver, settings)
@@ -59,6 +62,7 @@ class BatchRunner:
             preprocessor=preprocessor,
             color_extractor=color_extractor,
             taxonomy_mapper=taxonomy_mapper,
+            bm25_encoder=Bm25Encoder(model_id=settings.bm25_model_id),
         )
         self._batch_logger = BatchLogger()
 

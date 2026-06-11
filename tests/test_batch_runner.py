@@ -7,7 +7,7 @@ Firebase Storage からの画像一覧取得 → IngestionService パイプラ�
 from __future__ import annotations
 
 import io
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from PIL import Image
@@ -47,7 +47,8 @@ class TestBatchRunnerInit:
                  patch("services.ingestion.run.QdrantClient"), \
                  patch("services.ingestion.run.QdrantRepository"), \
                  patch("services.ingestion.run.VLMClient"), \
-                 patch("services.ingestion.run.EmbeddingClient"):
+                 patch("services.ingestion.run.EmbeddingClient"), \
+                 patch("services.ingestion.run.Bm25Encoder"):
                 runner = BatchRunner()
 
             assert runner._prefix == "generated_arts/"
@@ -70,7 +71,8 @@ class TestBatchRunnerInit:
                  patch("services.ingestion.run.QdrantRepository"), \
                  patch("services.ingestion.run.CollectionResolver"), \
                  patch("services.ingestion.run.VLMClient"), \
-                 patch("services.ingestion.run.EmbeddingClient"):
+                 patch("services.ingestion.run.EmbeddingClient"), \
+                 patch("services.ingestion.run.Bm25Encoder"):
                 BatchRunner()
 
             mock_configure.assert_called_once_with(mock_settings)
@@ -115,7 +117,8 @@ class TestBatchRunnerAliasMismatch:
                  return_value=resolver,
              ), \
              patch("services.ingestion.run.VLMClient"), \
-             patch("services.ingestion.run.EmbeddingClient"):
+             patch("services.ingestion.run.EmbeddingClient"), \
+             patch("services.ingestion.run.Bm25Encoder"):
             BatchRunner()
 
     def test_warns_once_when_alias_target_differs_from_qdrant_collection(

@@ -42,6 +42,9 @@ def load_sample_queries(path: str | Path) -> list[SampleQuery]:
           ]
         }
 
+    schema v2 (scripts/build_reindex_samples.py で生成、事前計算ベクトル付き) も
+    受け付け、label / text のみを抽出して返す (ベクトルは migrate 経路が直接読む)。
+
     Raises:
         SampleQueriesError: ファイル不在 / 不正 JSON / 必須キー欠落 / 未知 version。
     """
@@ -54,17 +57,23 @@ def load_sample_queries(path: str | Path) -> list[SampleQuery]:
     except json.JSONDecodeError as exc:
         raise SampleQueriesError(f"invalid JSON in {file}: {exc}") from exc
 
-    if not isinstance(raw, dict) or "queries" not in raw:
-        raise SampleQueriesError(
-            f"{file}: missing required 'queries' key"
-        )
+    if not isinstance(raw, dict):
+        raise SampleQueriesError(f"{file}: must be a JSON object")
     version = raw.get("version")
-    if version is not None and version != SCHEMA_VERSION:
+    if version == 2:
+        queries_key = "samples"
+    elif version is None or version == SCHEMA_VERSION:
+        queries_key = "queries"
+    else:
         raise SampleQueriesError(
             f"{file}: unsupported schema version {version} "
-            f"(expected {SCHEMA_VERSION})"
+            f"(expected {SCHEMA_VERSION} or 2)"
         )
-    queries_raw = raw["queries"]
+    if queries_key not in raw:
+        raise SampleQueriesError(
+            f"{file}: missing required '{queries_key}' key"
+        )
+    queries_raw = raw[queries_key]
     if not isinstance(queries_raw, list):
         raise SampleQueriesError(f"{file}: 'queries' must be a list")
 

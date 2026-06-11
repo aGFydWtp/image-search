@@ -25,6 +25,7 @@ class IngestionService:
         preprocessor,
         color_extractor,
         taxonomy_mapper,
+        bm25_encoder=None,
     ) -> None:
         self._vlm = vlm_client
         self._embedding = embedding_client
@@ -32,6 +33,8 @@ class IngestionService:
         self._preprocessor = preprocessor
         self._color_extractor = color_extractor
         self._taxonomy = taxonomy_mapper
+        # BM25 sparse エンコーダ (None なら bm25 なしの旧スキーマ互換で動く)
+        self._bm25 = bm25_encoder
 
     def process_artwork(
         self,
@@ -95,14 +98,29 @@ class IngestionService:
 
         # 3. Taxonomy正規化
         normalized = self._taxonomy.normalize(vlm_result)
+        # color_tagsをTaxonomy結果にマージ
+        normalized.color_tags = color_info.color_tags
 
         # 4. テキスト埋め込み（キャプション確定後に逐次実行）
-        text_vector = self._embedding.embed_text(vlm_result.caption)
+        #    検索と同一エンドポイント経由で e5 (passage) を使う (Req 1.1, 1.6)
+        text_vector = self._embedding.embed_text_e5(vlm_result.caption, kind="passage")
+
+        # 4b. BM25 sparse (キャプション + 正規化タグ、Req 2.1)
+        bm25_vector = None
+        if self._bm25 is not None:
+            doc_tags = (
+                normalized.mood_tags
+                + normalized.motif_tags
+                + normalized.style_tags
+                + normalized.subject_tags
+                + normalized.color_tags
+            )
+            bm25_vector = self._bm25.embed_doc(
+                caption=vlm_result.caption, tags=doc_tags
+            )
 
         # 5. Payload構築
         now = datetime.now(timezone.utc)
-        # color_tagsをTaxonomy結果にマージ
-        normalized.color_tags = color_info.color_tags
 
         payload = ArtworkPayload(
             artwork_id=artwork_id,
@@ -134,6 +152,7 @@ class IngestionService:
             image_vector=image_vector,
             text_vector=text_vector,
             payload=payload,
+            bm25_vector=bm25_vector,
         )
 
         logger.info("Successfully processed artwork %s", artwork_id)

@@ -1,0 +1,14 @@
+{
+  "_meta": {
+    "label": "phase2-hybrid-raw latency (rewrite込み E2E、ウォーム状態)",
+    "endpoint": "POST /api/artworks/search",
+    "note": "コールド込み初回計測は p50=2.527s / p95=5.096s"
+  },
+  "summary": {
+    "n": 34,
+    "p50_s": 1.578,
+    "p95_s": 1.803,
+    "max_s": 4.464,
+    "gate_p95_under_2s": true
+  }
+}

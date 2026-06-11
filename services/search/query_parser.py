@@ -1,15 +1,33 @@
 """QueryParser: 自然言語クエリをsemantic_query + filters + boostsに分解する。"""
 
 import json
+import logging
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
 from shared.models.search import ParsedQuery, QueryBoosts, QueryFilters
 
+logger = logging.getLogger(__name__)
+
 _KATAKANA_START = ord("ァ")
 _KATAKANA_END = ord("ヶ")
 _KATA_HIRA_OFFSET = 0x60
+
+
+def _nfkc_lower(s: str) -> str:
+    """NFKC 正規化 + ASCII小文字化 (カナはそのまま)。"""
+    return unicodedata.normalize("NFKC", s).lower()
+
+
+def _kata_to_hira(s: str) -> str:
+    """全角カタカナ→ひらがな変換 (1文字対1文字なので文字位置は保存される)。"""
+    return "".join(
+        chr(ord(c) - _KATA_HIRA_OFFSET)
+        if _KATAKANA_START <= ord(c) <= _KATAKANA_END
+        else c
+        for c in s
+    )
 
 
 def _normalize(s: str) -> str:
@@ -19,13 +37,58 @@ def _normalize(s: str) -> str:
     NFKC で半角カナ・全角英数も canonical 形に揃える。
     漢字 (例: 猫) は別表記のため、ひらがな別名を辞書側に持たせて吸収する。
     """
-    s = unicodedata.normalize("NFKC", s).lower()
-    return "".join(
-        chr(ord(c) - _KATA_HIRA_OFFSET)
-        if _KATAKANA_START <= ord(c) <= _KATAKANA_END
-        else c
-        for c in s
-    )
+    return _kata_to_hira(_nfkc_lower(s))
+
+
+@lru_cache(maxsize=1)
+def _sudachi_tokenizer():
+    """SudachiPy トークナイザを遅延生成する。利用不可なら None。
+
+    辞書ロードに失敗してもパーサ全体は substring マッチで動作継続する
+    (境界チェックなし = 従来挙動へのフォールバック)。
+    """
+    try:
+        from sudachipy import dictionary, tokenizer
+
+        return dictionary.Dictionary().create(), tokenizer.Tokenizer.SplitMode.A
+    except Exception as e:  # pragma: no cover - 環境依存
+        logger.warning("SudachiPy unavailable, falling back to substring match: %s", e)
+        return None
+
+
+def _word_boundaries(nfkc_query: str) -> set[int] | None:
+    """形態素境界の文字インデックス集合を返す。トークナイザ不在時は None。
+
+    「印象派」の中の「象」(elephant) のような複合語内部への部分文字列誤爆を
+    防ぐため、辞書表現のマッチ開始/終了位置が形態素境界に一致するかの判定に使う。
+    """
+    tok = _sudachi_tokenizer()
+    if tok is None:
+        return None
+    tokenizer_obj, mode = tok
+    boundaries = {0}
+    pos = 0
+    for m in tokenizer_obj.tokenize(nfkc_query, mode):
+        pos += len(m.surface())
+        boundaries.add(pos)
+    return boundaries
+
+
+def _contains_aligned(expr: str, hira_query: str, boundaries: set[int] | None) -> bool:
+    """正規化済み表現が、形態素境界に揃った位置で query に含まれるか判定する。
+
+    boundaries が None (トークナイザ不在) の場合は従来の substring 判定。
+    カタカナ→ひらがな変換は1文字対1文字なので、NFKC 文字列上で計算した
+    境界インデックスを hira_query にそのまま適用できる。
+    """
+    if boundaries is None:
+        return expr in hira_query
+    start = hira_query.find(expr)
+    while start != -1:
+        if start in boundaries and (start + len(expr)) in boundaries:
+            return True
+        start = hira_query.find(expr, start + 1)
+    return False
 
 # 日本語色名 → 英語正規化形
 # 漢字1文字キーは「金属」「黄金」「銀河」「茶碗」等の複合語誤爆を避けるため
@@ -45,6 +108,14 @@ _COLOR_MAP: dict[str, str] = {
     "茶色": "brown",
     "灰色": "gray",
     "水色": "teal",
+    # い形容詞形: 形態素境界チェック導入後は「青い」が1形態素になるため、
+    # 名詞形「青」だけでは「青い空」にマッチしなくなる。明示形を持たせる。
+    "赤い": "red",
+    "青い": "blue",
+    "白い": "white",
+    "黒い": "black",
+    "黄色い": "yellow",
+    "茶色い": "brown",
 }
 
 # 質感・素材の日本語表現 → SigLIP2 への英語ヒント。
@@ -146,8 +217,12 @@ class QueryParser:
 
     def parse(self, query: str) -> ParsedQuery:
         """クエリを分解する。"""
-        color_tags = self._extract_colors(query)
-        motif_tags = self._extract_motifs(query)
+        nfkc = _nfkc_lower(query)
+        hira = _kata_to_hira(nfkc)
+        boundaries = _word_boundaries(nfkc)
+
+        color_tags = self._extract_colors(hira, boundaries)
+        motif_tags = self._extract_motifs(hira, boundaries)
         brightness_min = self._extract_brightness(query)
         semantic_query = self._build_semantic_query(query)
 
@@ -162,24 +237,30 @@ class QueryParser:
             ),
         )
 
-    def _extract_colors(self, query: str) -> list[str]:
-        """クエリから色表現を抽出し、英語正規化形に変換する。"""
-        nq = _normalize(query)
+    def _extract_colors(
+        self, hira_query: str, boundaries: set[int] | None
+    ) -> list[str]:
+        """正規化済みクエリから色表現を抽出し、英語正規化形に変換する。"""
         found: list[str] = []
         seen: set[str] = set()
         for jp, en in _normalized_color_map():
-            if jp in nq and en not in seen:
+            if en not in seen and _contains_aligned(jp, hira_query, boundaries):
                 found.append(en)
                 seen.add(en)
         return found
 
-    def _extract_motifs(self, query: str) -> list[str]:
-        """クエリからモチーフ表現を抽出し、英語タグに変換する。"""
-        nq = _normalize(query)
+    def _extract_motifs(
+        self, hira_query: str, boundaries: set[int] | None
+    ) -> list[str]:
+        """正規化済みクエリからモチーフ表現を抽出し、英語タグに変換する。
+
+        形態素境界に揃ったマッチのみ採用する (「印象派」→象=elephant、
+        「ラフなスケッチ」→なす=eggplant のような複合語内部への誤爆を防ぐ)。
+        """
         found: list[str] = []
         seen: set[str] = set()
         for jp, en in _load_motif_map():
-            if jp in nq and en not in seen:
+            if en not in seen and _contains_aligned(jp, hira_query, boundaries):
                 found.append(en)
                 seen.add(en)
         return found

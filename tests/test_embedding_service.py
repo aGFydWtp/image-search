@@ -20,13 +20,24 @@ def _make_mock_encoder(dim: int = 1152):
     return encoder
 
 
+def _make_mock_e5_encoder(dim: int = 1024):
+    """モックされたE5Encoderを生成する。"""
+    encoder = MagicMock()
+    encoder.encode.return_value = [0.3] * dim
+    encoder.vector_dim = dim
+    encoder.model_id = "intfloat/multilingual-e5-large"
+    return encoder
+
+
 @pytest.fixture()
 def client():
     """モデルをモックしたテストクライアント（lifespanバイパス）。"""
-    from services.embedding.app import _set_encoder, app
+    from services.embedding.app import _set_e5_encoder, _set_encoder, app
 
     mock_enc = _make_mock_encoder()
     _set_encoder(mock_enc)
+    mock_e5 = _make_mock_e5_encoder()
+    _set_e5_encoder(mock_e5)
 
     # lifespanをバイパスしてtorchのimportを回避
     original_lifespan = app.router.lifespan_context
@@ -42,6 +53,7 @@ def client():
     finally:
         app.router.lifespan_context = original_lifespan
         _set_encoder(None)
+        _set_e5_encoder(None)
 
 
 class TestHealthEndpoint:
@@ -116,6 +128,69 @@ class TestEmbedTextEndpoint:
     def test_missing_text_field_returns_422(self, client: TestClient) -> None:
         response = client.post("/embed/text", json={})
         assert response.status_code == 422
+
+
+class TestEmbedTextE5Endpoint:
+    """POST /embed/text/e5 のテスト (Req 1.1-1.4, 1.6)。"""
+
+    def test_returns_1024_dim_vector_and_model(self, client: TestClient) -> None:
+        response = client.post(
+            "/embed/text/e5", json={"text": "a calm sunset", "kind": "query"}
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert len(data["vector"]) == 1024
+        assert data["model"] == "intfloat/multilingual-e5-large"
+
+    def test_kind_query_attaches_query_prefix_service_side(
+        self, client: TestClient
+    ) -> None:
+        """プレフィックスはサービス側で付与する (構成一致の契約化、Req 1.6)。"""
+        from services.embedding.app import _get_e5_encoder
+
+        client.post("/embed/text/e5", json={"text": "calm sunset", "kind": "query"})
+
+        _get_e5_encoder().encode.assert_called_once_with("query: calm sunset")
+
+    def test_kind_passage_attaches_doc_prefix_service_side(
+        self, client: TestClient
+    ) -> None:
+        from services.embedding.app import _get_e5_encoder
+
+        client.post(
+            "/embed/text/e5", json={"text": "a sunset painting", "kind": "passage"}
+        )
+
+        _get_e5_encoder().encode.assert_called_once_with("passage: a sunset painting")
+
+    def test_invalid_kind_returns_400(self, client: TestClient) -> None:
+        response = client.post(
+            "/embed/text/e5", json={"text": "calm", "kind": "document"}
+        )
+        assert response.status_code == 400
+
+    def test_empty_text_returns_422(self, client: TestClient) -> None:
+        response = client.post("/embed/text/e5", json={"text": "", "kind": "query"})
+        assert response.status_code == 422
+
+    def test_missing_kind_returns_422(self, client: TestClient) -> None:
+        response = client.post("/embed/text/e5", json={"text": "calm"})
+        assert response.status_code == 422
+
+    def test_model_not_loaded_returns_503(self, client: TestClient) -> None:
+        from services.embedding.app import _set_e5_encoder
+
+        _set_e5_encoder(None)
+        response = client.post(
+            "/embed/text/e5", json={"text": "calm", "kind": "query"}
+        )
+        assert response.status_code == 503
+
+    def test_siglip_text_endpoint_unchanged(self, client: TestClient) -> None:
+        """既存 /embed/text (SigLIP2) は無変更 (image_semantic 経路の互換維持)。"""
+        response = client.post("/embed/text", json={"text": "a calm sunset"})
+        assert response.status_code == 200
+        assert len(response.json()["vector"]) == 1152
 
 
 _HAS_TORCH = importlib.util.find_spec("torch") is not None

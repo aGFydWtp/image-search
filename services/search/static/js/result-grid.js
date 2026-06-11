@@ -54,9 +54,9 @@ export function renderResults(items) {
   els.header.hidden = false;
   els.count.textContent = `${items.length}件の作品が見つかりました`;
 
-  for (const item of items) {
-    els.grid.appendChild(createResultCard(item));
-  }
+  items.forEach((item, index) => {
+    els.grid.appendChild(createResultCard(item, index));
+  });
 }
 
 /**

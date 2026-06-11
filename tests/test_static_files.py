@@ -1,7 +1,6 @@
 """StaticFiles配信のテスト。"""
 
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 from fastapi import FastAPI

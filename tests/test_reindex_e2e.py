@@ -26,6 +26,7 @@ from qdrant_client.models import (
     VectorParams,
 )
 
+from services.ingestion.reindex import ReindexOrchestrator
 from shared.models.artwork import ArtworkPayload
 from shared.qdrant.alias_admin import (
     AliasAdmin,
@@ -34,7 +35,6 @@ from shared.qdrant.alias_admin import (
 from shared.qdrant.repository import QdrantRepository
 from shared.qdrant.resolver import CollectionResolver
 from shared.qdrant.validation import ValidationGate
-from services.ingestion.reindex import ReindexOrchestrator
 
 QDRANT_HOST = "localhost"
 QDRANT_PORT = 6333

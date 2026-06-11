@@ -35,6 +35,9 @@ def build_repository(
     )
     resolver = CollectionResolver(client=client, alias_name=settings.qdrant_alias)
     repository = QdrantRepository(
-        client=client, resolver=resolver, vector_dim=settings.vector_dim
+        client=client,
+        resolver=resolver,
+        vector_dim=settings.vector_dim,
+        text_vector_dim=settings.text_vector_dim,
     )
     return client, resolver, repository

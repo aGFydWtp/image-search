@@ -8,42 +8,54 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
+from services.search.fusion import BM25_BRANCH_NAME, fuse_rrf
 from shared.models.ingestion import IndexRequest, IndexResponse
 from shared.models.search import SearchRequest, SearchResponse
 from shared.qdrant.repository import SearchFilters
 
 logger = logging.getLogger(__name__)
 
+# 融合検索の系統 (named vectors)。同一クエリ埋め込みで両系統を検索し RRF 統合する。
+_SEARCH_BRANCHES = ["text_semantic", "image_semantic"]
+# 系統ごとの取得件数 = limit * この倍率 (融合での取りこぼし防止)。
+_BRANCH_FETCH_MULTIPLIER = 2
+
 # 依存注入用のグローバル（lifespan or テストで設定）
 _query_parser = None
+_query_rewriter = None
 _embedding_client = None
+_bm25_encoder = None
 _qdrant_repo = None
 _resolver = None
 _reranker = None
 _ingestion_service = None
+_settings = None
 _index_http_client = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """アプリ起動時に全依存を初期化する。"""
-    global _query_parser, _embedding_client, _qdrant_repo, _resolver, _reranker
-    global _ingestion_service, _index_http_client
+    global _query_parser, _query_rewriter, _embedding_client, _qdrant_repo, _resolver
+    global _reranker, _ingestion_service, _index_http_client, _bm25_encoder, _settings
 
     from services.ingestion.color_extractor import ColorExtractor
     from services.ingestion.image_preprocessor import ImagePreprocessor
     from services.ingestion.pipeline import IngestionService
     from services.search.query_parser import QueryParser
+    from services.search.query_rewriter import QueryRewriter
     from services.search.reranker import Reranker
     from shared.clients.embedding import EmbeddingClient
     from shared.clients.vlm import VLMClient
     from shared.config import Settings
     from shared.logging import configure_logging
     from shared.qdrant import factory
+    from shared.sparse.bm25 import Bm25Encoder
     from shared.taxonomy.mapper import TaxonomyMapper
 
     settings = Settings()
     configure_logging(settings)
+    _settings = settings
 
     # Qdrant: ファクトリで client + resolver + repository をまとめて構築
     _, _resolver, _qdrant_repo = factory.build_repository(settings)
@@ -71,7 +83,19 @@ async def lifespan(app: FastAPI):
 
     # Search
     _query_parser = QueryParser()
-    _reranker = Reranker()
+    _reranker = Reranker(
+        w_vector=settings.rerank_w_vector,
+        w_motif=settings.rerank_w_motif,
+        w_color=settings.rerank_w_color,
+        w_brightness=settings.rerank_w_brightness,
+        w_freeform=settings.rerank_w_freeform,
+    )
+    # BM25 sparse エンコーダ (hybrid モードの bm25 系統で使用。onnx ベースで軽量)
+    _bm25_encoder = Bm25Encoder(model_id=settings.bm25_model_id)
+    # LLM 書き換えはオプショナル依存: 無効時は生成せず、書き換え失敗時と
+    # 同一の劣化パス (元クエリで融合検索) に合流する。/readyz には関与しない。
+    if settings.rewrite_enabled:
+        _query_rewriter = QueryRewriter(settings=settings)
 
     # Ingestion (for /internal/artworks/index)
     _ingestion_service = IngestionService(
@@ -81,6 +105,7 @@ async def lifespan(app: FastAPI):
         preprocessor=ImagePreprocessor(),
         color_extractor=ColorExtractor(),
         taxonomy_mapper=TaxonomyMapper(),
+        bm25_encoder=_bm25_encoder,
     )
     _index_http_client = httpx.Client(timeout=30.0)
 
@@ -91,6 +116,8 @@ async def lifespan(app: FastAPI):
     _index_http_client.close()
     _embedding_client.close()
     vlm_client.close()
+    if _query_rewriter is not None:
+        _query_rewriter.close()
     logger.info("Search Service shutdown")
 
 
@@ -139,6 +166,74 @@ def health() -> dict[str, object]:
     return _readyz_payload()
 
 
+def _build_hybrid_branches(
+    raw_query: str, siglip_query: str, rewritten: str | None
+) -> dict:
+    """hybrid モードの系統別クエリ表現を構築する (Req 4.1)。
+
+    系統単位の失敗 (埋め込みエラー等) は ``branch_skipped`` ログを残して除外し、
+    構築できた系統のみを返す (Req 2.3, 4.3)。
+    """
+    branches: dict = {}
+
+    # text_semantic: e5 query 埋め込み。クエリソースは設定 (既定 raw)
+    source = _settings.text_branch_query_source if _settings is not None else "raw"
+    text_query = rewritten if (source == "rewritten" and rewritten) else raw_query
+    try:
+        branches["text_semantic"] = _embedding_client.embed_text_e5(
+            text_query, kind="query"
+        )
+    except Exception as e:
+        logger.warning(
+            "search branch skipped",
+            extra={
+                "event": "branch_skipped",
+                "branch": "text_semantic",
+                "error_type": type(e).__name__,
+            },
+        )
+
+    # image_semantic: SigLIP2 text 埋め込み (Phase 1 どおり書き換え英語を優先)
+    try:
+        branches["image_semantic"] = _embedding_client.embed_text(siglip_query)
+    except Exception as e:
+        logger.warning(
+            "search branch skipped",
+            extra={
+                "event": "branch_skipped",
+                "branch": "image_semantic",
+                "error_type": type(e).__name__,
+            },
+        )
+
+    # bm25: 書き換え成功時のみ (日本語クエリは英語トークナイズと不整合のため除外が正しい劣化)
+    if rewritten and _bm25_encoder is not None:
+        try:
+            sparse = _bm25_encoder.embed_query(rewritten)
+            if sparse.indices:
+                branches[BM25_BRANCH_NAME] = sparse
+            else:
+                logger.warning(
+                    "search branch skipped",
+                    extra={
+                        "event": "branch_skipped",
+                        "branch": "bm25",
+                        "error_type": "EmptySparseVector",
+                    },
+                )
+        except Exception as e:
+            logger.warning(
+                "search branch skipped",
+                extra={
+                    "event": "branch_skipped",
+                    "branch": "bm25",
+                    "error_type": type(e).__name__,
+                },
+            )
+
+    return branches
+
+
 @app.post("/api/artworks/search", response_model=SearchResponse)
 def search_artworks(req: SearchRequest) -> SearchResponse:
     """自然言語クエリでアートワークを検索する。"""
@@ -148,30 +243,87 @@ def search_artworks(req: SearchRequest) -> SearchResponse:
     # 1. クエリ分解
     parsed = _query_parser.parse(req.query)
 
-    # 2. テキスト埋め込み生成
-    try:
-        query_vector = _embedding_client.embed_text(parsed.semantic_query)
-    except Exception as e:
-        logger.error("Embedding service error: %s", e)
-        raise HTTPException(status_code=503, detail="Embedding service unavailable") from e
+    # 2. LLM クエリ書き換え (オプショナル依存)。
+    #    無効時 (rewriter 未生成) と失敗時 (None) は同一の劣化パスに合流し、
+    #    元クエリ由来の semantic_query で検索を継続する (Req 1.3, 5.1, 5.3)。
+    rewritten = _query_rewriter.rewrite(req.query) if _query_rewriter is not None else None
+    if rewritten:
+        parsed.rewritten_query = rewritten
+    embed_query = rewritten if rewritten else parsed.semantic_query
 
-    # 3. Qdrant prefilter + vector search
+    # 3. 系統別クエリ表現の構築 (search_mode で分岐、Req 3.4 のロールバック手段)
+    search_mode = _settings.search_mode if _settings is not None else "legacy"
+    if search_mode == "hybrid":
+        # hybrid: text_semantic (e5) / image_semantic (SigLIP2) / bm25 の 3 系統
+        branch_queries = _build_hybrid_branches(
+            raw_query=req.query, siglip_query=embed_query, rewritten=rewritten
+        )
+        if not branch_queries:
+            logger.error("All search branches unavailable")
+            raise HTTPException(
+                status_code=503, detail="Embedding service unavailable"
+            )
+    else:
+        # legacy: SigLIP2 の 1 ベクトルを両系統で共用する (現行挙動の完全維持)
+        try:
+            query_vector = _embedding_client.embed_text(embed_query)
+        except Exception as e:
+            logger.error("Embedding service error: %s", e)
+            raise HTTPException(status_code=503, detail="Embedding service unavailable") from e
+        branch_queries = {name: query_vector for name in _SEARCH_BRANCHES}
+
+    # 4. Qdrant prefilter + 多系統融合検索 (RRF)
     filters = SearchFilters(
         motif_tags=parsed.filters.motif_tags,
         color_tags=parsed.filters.color_tags,
     )
 
+    has_filters = bool(filters.motif_tags or filters.color_tags)
+    fetch_limit = max(req.limit, _BRANCH_FETCH_MULTIPLIER * req.limit)
+    fallback_used = False
     try:
-        candidates = _qdrant_repo.search(
-            query_vector=query_vector,
-            filters=filters if filters.motif_tags or filters.color_tags else None,
-            limit=req.limit,
+        branches = _qdrant_repo.search_multi(
+            queries=branch_queries,
+            filters=filters if has_filters else None,
+            limit=fetch_limit,
         )
+        branch_names = list(branch_queries.keys())
+        candidates = fuse_rrf(branches, limit=req.limit, branch_names=branch_names)
+        # 抽出タグがインデックスに存在しない場合 (例: night タグ付き作品ゼロ)、
+        # MatchAny フィルタが全件除外して 0 件になる。その際はフィルタを外して
+        # フィルタなしの融合検索にフォールバックする (1 回のみ)。
+        if has_filters and not candidates:
+            logger.info(
+                "Filter yielded 0 results, falling back to filterless fusion search: %s",
+                filters,
+            )
+            branches = _qdrant_repo.search_multi(
+                queries=branch_queries,
+                filters=None,
+                limit=fetch_limit,
+            )
+            candidates = fuse_rrf(branches, limit=req.limit, branch_names=branch_names)
+            fallback_used = True
     except Exception as e:
         logger.error("Qdrant search error: %s", e)
         raise HTTPException(status_code=503, detail="Vector database unavailable") from e
 
-    # 4. リランキング
+    logger.info(
+        "fusion search completed",
+        extra={
+            "event": "fusion_search",
+            "search_mode": search_mode,
+            "branch_hits": {
+                name: len(branch)
+                for name, branch in zip(branch_queries.keys(), branches)
+            },
+            "fused_count": len(candidates),
+            "fallback_used": fallback_used,
+            "rewrite_applied": rewritten is not None,
+        },
+    )
+
+    # 5. リランキング (元クエリ由来の分解結果のみを使用。書き換えクエリは関与しない)
     items = _reranker.rerank(candidates, parsed)
 
     return SearchResponse(parsed_query=parsed, items=items)

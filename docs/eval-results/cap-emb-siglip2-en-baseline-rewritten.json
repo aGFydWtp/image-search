@@ -1,0 +1,380 @@
+{
+  "_meta": {
+    "run_at": "2026-06-11T12:48:55",
+    "label": "cap-emb-siglip2-en-baseline-rewritten",
+    "k": 10,
+    "config_id": "siglip2-en-baseline",
+    "model_id": "siglip2",
+    "caption_lang": "en",
+    "query_prefix": "",
+    "doc_prefix": "",
+    "query_set": "rewritten",
+    "collection": "artworks_current",
+    "device": "siglip2_service",
+    "protocol": "single-vector brute-force cosine (no fusion)",
+    "eval_set_generated_at": "2026-06-10",
+    "total_queries": 34
+  },
+  "summary": {
+    "overall": {
+      "precision": 0.19705882352941176,
+      "recall": 0.1977124183006536,
+      "ndcg": 0.18422704543393745,
+      "n": 34
+    },
+    "tag_hit": {
+      "precision": 0.22380952380952382,
+      "recall": 0.22486772486772488,
+      "ndcg": 0.20950258059002322,
+      "n": 21
+    },
+    "tag_miss": {
+      "precision": 0.15384615384615385,
+      "recall": 0.15384615384615385,
+      "ndcg": 0.1433973347971835,
+      "n": 13
+    }
+  },
+  "per_query": [
+    {
+      "id": "q01",
+      "query": "海の絵",
+      "eval_text": "A seascape painting depicting the ocean. sea, ocean, water",
+      "type": "tag_hit",
+      "n_relevant": 54,
+      "precision": 0.2,
+      "recall": 0.2,
+      "ndcg": 0.1736666713479918
+    },
+    {
+      "id": "q02",
+      "query": "木のある風景",
+      "eval_text": "A landscape featuring trees and natural scenery. trees, landscape, nature, outdoors",
+      "type": "tag_hit",
+      "n_relevant": 89,
+      "precision": 0.5,
+      "recall": 0.5,
+      "ndcg": 0.36995731885538535
+    },
+    {
+      "id": "q03",
+      "query": "花の絵",
+      "eval_text": "A painting featuring flowers. floral, botanical, nature",
+      "type": "tag_hit",
+      "n_relevant": 52,
+      "precision": 0.2,
+      "recall": 0.2,
+      "ndcg": 0.12987501165334076
+    },
+    {
+      "id": "q04",
+      "query": "鳥がいる絵",
+      "eval_text": "A painting featuring birds. bird, nature, wildlife",
+      "type": "tag_hit",
+      "n_relevant": 13,
+      "precision": 0.1,
+      "recall": 0.1,
+      "ndcg": 0.06362078819895171
+    },
+    {
+      "id": "q05",
+      "query": "船の絵",
+      "eval_text": "A painting of a boat. boat, ship, vessel, water",
+      "type": "tag_hit",
+      "n_relevant": 18,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ndcg": 0.0
+    },
+    {
+      "id": "q06",
+      "query": "橋のある風景",
+      "eval_text": "A landscape featuring a bridge. scenic, bridge, outdoors",
+      "type": "tag_hit",
+      "n_relevant": 15,
+      "precision": 0.3,
+      "recall": 0.3,
+      "ndcg": 0.23690530871965634
+    },
+    {
+      "id": "q07",
+      "query": "川の風景",
+      "eval_text": "A scenic view of a river landscape. river, water, nature, scenery",
+      "type": "tag_hit",
+      "n_relevant": 18,
+      "precision": 0.1,
+      "recall": 0.1,
+      "ndcg": 0.08514311764162098
+    },
+    {
+      "id": "q08",
+      "query": "窓のある部屋",
+      "eval_text": "A room featuring a window. interior, window, room",
+      "type": "tag_hit",
+      "n_relevant": 31,
+      "precision": 0.4,
+      "recall": 0.4,
+      "ndcg": 0.382414714083678
+    },
+    {
+      "id": "q09",
+      "query": "鏡のある室内",
+      "eval_text": "An interior room featuring a mirror. indoor, mirror, reflection, room",
+      "type": "tag_hit",
+      "n_relevant": 24,
+      "precision": 0.4,
+      "recall": 0.4,
+      "ndcg": 0.522495596791931
+    },
+    {
+      "id": "q10",
+      "query": "帽子をかぶった人物",
+      "eval_text": "A figure wearing a hat. person, hat, headwear",
+      "type": "tag_hit",
+      "n_relevant": 22,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ndcg": 0.0
+    },
+    {
+      "id": "q11",
+      "query": "シャンデリアのある部屋",
+      "eval_text": "A room featuring an ornate chandelier hanging from the ceiling. interior, chandelier, elegant, lighting",
+      "type": "tag_hit",
+      "n_relevant": 26,
+      "precision": 0.9,
+      "recall": 0.9,
+      "ndcg": 0.9363792118010481
+    },
+    {
+      "id": "q12",
+      "query": "暖炉のある部屋",
+      "eval_text": "A cozy room featuring a warm fireplace. interior, fireplace, warm, home",
+      "type": "tag_hit",
+      "n_relevant": 31,
+      "precision": 0.6,
+      "recall": 0.6,
+      "ndcg": 0.5708588662113934
+    },
+    {
+      "id": "q13",
+      "query": "女性の絵",
+      "eval_text": "A depiction of a woman. female figure, portrait",
+      "type": "tag_hit",
+      "n_relevant": 38,
+      "precision": 0.2,
+      "recall": 0.2,
+      "ndcg": 0.14465249243306436
+    },
+    {
+      "id": "q14",
+      "query": "ドレスを着た女性",
+      "eval_text": "A woman wearing an elegant dress. female figure, dress, fashion",
+      "type": "tag_hit",
+      "n_relevant": 23,
+      "precision": 0.2,
+      "recall": 0.2,
+      "ndcg": 0.1731866333482261
+    },
+    {
+      "id": "q15",
+      "query": "丘のある風景",
+      "eval_text": "A landscape featuring rolling hills and open vistas. hills, landscape, scenery, nature",
+      "type": "tag_hit",
+      "n_relevant": 15,
+      "precision": 0.3,
+      "recall": 0.3,
+      "ndcg": 0.22784037450527975
+    },
+    {
+      "id": "q16",
+      "query": "椅子のある部屋",
+      "eval_text": "A room featuring a chair. interior, furniture, chair, room",
+      "type": "tag_hit",
+      "n_relevant": 27,
+      "precision": 0.1,
+      "recall": 0.1,
+      "ndcg": 0.07336392209936005
+    },
+    {
+      "id": "q17",
+      "query": "もの悲しい雰囲気の作品",
+      "eval_text": "A melancholic artwork filled with a sorrowful and sad atmosphere. melancholy, sad, gloomy, somber",
+      "type": "tag_miss",
+      "n_relevant": 24,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ndcg": 0.0
+    },
+    {
+      "id": "q18",
+      "query": "劇的で迫力のある場面",
+      "eval_text": "A dramatic and powerful scene filled with intense energy and impact. dramatic, intense, forceful, action",
+      "type": "tag_miss",
+      "n_relevant": 23,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ndcg": 0.0
+    },
+    {
+      "id": "q19",
+      "query": "ノスタルジックな雰囲気",
+      "eval_text": "A nostalgic atmosphere evoking memories of the past. nostalgic, vintage, warm, sentimental",
+      "type": "tag_miss",
+      "n_relevant": 28,
+      "precision": 0.3,
+      "recall": 0.3,
+      "ndcg": 0.21819512777734998
+    },
+    {
+      "id": "q20",
+      "query": "幻想的な雰囲気の絵",
+      "eval_text": "An artwork with an ethereal and dreamlike atmosphere. fantasy, mystical, surreal, otherworldly",
+      "type": "tag_miss",
+      "n_relevant": 21,
+      "precision": 0.2,
+      "recall": 0.2,
+      "ndcg": 0.1584091525685025
+    },
+    {
+      "id": "q21",
+      "query": "優雅で上品な作品",
+      "eval_text": "An elegant and refined artwork exuding sophistication and grace. elegant, sophisticated, graceful, upscale",
+      "type": "tag_miss",
+      "n_relevant": 64,
+      "precision": 0.4,
+      "recall": 0.4,
+      "ndcg": 0.43547474557506727
+    },
+    {
+      "id": "q22",
+      "query": "厳かな雰囲気の絵",
+      "eval_text": "A solemn artwork with a reverent and quiet atmosphere. solemn, serious, respectful, muted tones",
+      "type": "tag_miss",
+      "n_relevant": 14,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ndcg": 0.0
+    },
+    {
+      "id": "q23",
+      "query": "遊び心のある楽しい絵",
+      "eval_text": "A playful and cheerful artwork filled with whimsical charm. playful, fun, joyful, lighthearted",
+      "type": "tag_miss",
+      "n_relevant": 16,
+      "precision": 0.1,
+      "recall": 0.1,
+      "ndcg": 0.07839826897867533
+    },
+    {
+      "id": "q24",
+      "query": "印象派の作品",
+      "eval_text": "An Impressionist artwork characterized by loose brushwork and vibrant light. impressionism, painterly, soft focus, natural light",
+      "type": "tag_miss",
+      "n_relevant": 126,
+      "precision": 0.5,
+      "recall": 0.5,
+      "ndcg": 0.46692474155501906
+    },
+    {
+      "id": "q25",
+      "query": "水彩で描かれた作品",
+      "eval_text": "A delicate artwork painted in watercolor style. soft, fluid, translucent, watercolor",
+      "type": "tag_miss",
+      "n_relevant": 20,
+      "precision": 0.1,
+      "recall": 0.1,
+      "ndcg": 0.07839826897867533
+    },
+    {
+      "id": "q26",
+      "query": "ラフなスケッチ",
+      "eval_text": "A rough, loose sketch with an unfinished, spontaneous feel. rough, sketch, drafty, unpolished",
+      "type": "tag_miss",
+      "n_relevant": 40,
+      "precision": 0.1,
+      "recall": 0.1,
+      "ndcg": 0.22009176629808017
+    },
+    {
+      "id": "q27",
+      "query": "アールヌーヴォー様式の作品",
+      "eval_text": "An Art Nouveau style artwork featuring flowing organic lines and elegant curves. art nouveau, organic, flowing, decorative",
+      "type": "tag_miss",
+      "n_relevant": 26,
+      "precision": 0.1,
+      "recall": 0.1,
+      "ndcg": 0.06362078819895171
+    },
+    {
+      "id": "q28",
+      "query": "夕暮れどきの情景",
+      "eval_text": "A scene at dusk with warm, fading light and soft shadows. sunset, twilight, evening, golden hour, horizon",
+      "type": "tag_hit",
+      "n_relevant": 9,
+      "precision": 0.2,
+      "recall": 0.2222222222222222,
+      "ndcg": 0.30919416469956
+    },
+    {
+      "id": "q29",
+      "query": "雪が積もった景色",
+      "eval_text": "A landscape covered in accumulated snow. snowy, winter, white, serene",
+      "type": "tag_hit",
+      "n_relevant": 4,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ndcg": 0.0
+    },
+    {
+      "id": "q30",
+      "query": "夜の情景",
+      "eval_text": "A night scene capturing the atmosphere of darkness and evening. night, dark, scenery",
+      "type": "tag_hit",
+      "n_relevant": 4,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ndcg": 0.0
+    },
+    {
+      "id": "q31",
+      "query": "嵐のような荒れた天気",
+      "eval_text": "A turbulent scene depicting stormy weather with rough, chaotic skies and winds. storm, turbulent, rough, dark, dramatic",
+      "type": "tag_hit",
+      "n_relevant": 6,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ndcg": 0.0
+    },
+    {
+      "id": "q32",
+      "query": "読書をしている人",
+      "eval_text": "A person engrossed in reading a book. reading, books, literature, focused",
+      "type": "tag_hit",
+      "n_relevant": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ndcg": 0.0
+    },
+    {
+      "id": "q33",
+      "query": "都会の街並み",
+      "eval_text": "A bustling cityscape featuring urban architecture and streetscapes. city, urban, buildings, skyline",
+      "type": "tag_miss",
+      "n_relevant": 11,
+      "precision": 0.2,
+      "recall": 0.2,
+      "ndcg": 0.14465249243306436
+    },
+    {
+      "id": "q34",
+      "query": "子どもが描かれた絵",
+      "eval_text": "A painting featuring children as the central subject. child, drawing, illustration",
+      "type": "tag_miss",
+      "n_relevant": 13,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ndcg": 0.0
+    }
+  ]
+}

@@ -224,7 +224,11 @@ class TestFreeformKeywordsBoost:
 
     def test_weight_distribution_sums_to_one(self) -> None:
         from services.search.reranker import (
-            _W_VECTOR, _W_MOTIF, _W_COLOR, _W_BRIGHTNESS, _W_FREEFORM,
+            _W_BRIGHTNESS,
+            _W_COLOR,
+            _W_FREEFORM,
+            _W_MOTIF,
+            _W_VECTOR,
         )
         total = _W_VECTOR + _W_MOTIF + _W_COLOR + _W_BRIGHTNESS + _W_FREEFORM
         assert abs(total - 1.0) < 1e-9
@@ -254,3 +258,64 @@ class TestRankedResultFields:
         assert results[0].artwork_id == "art-042"
         assert results[0].title == "Ocean View"
         assert results[0].artist_name == "Painter"
+
+
+class TestRerankerWeightInjection:
+    """リランカー重みの設定注入 (Req 4.4)。"""
+
+    def test_default_weights_match_legacy_constants(self) -> None:
+        """既定値は現行定数と同値 (挙動不変の回帰確認)。"""
+        from services.search.reranker import Reranker
+
+        default_reranker = Reranker()
+        explicit_reranker = Reranker(
+            w_vector=0.65,
+            w_motif=0.15,
+            w_color=0.10,
+            w_brightness=0.05,
+            w_freeform=0.05,
+        )
+        candidates = [
+            _make_candidate("a", score=0.9, motif_tags=["sky"], color_tags=["blue"]),
+            _make_candidate("b", score=0.4, motif_tags=[], color_tags=[]),
+        ]
+        query = _make_query(motif_tags=["sky"], color_tags=["blue"])
+
+        default_results = default_reranker.rerank(candidates, query)
+        explicit_results = explicit_reranker.rerank(candidates, query)
+
+        assert [(r.artwork_id, r.score) for r in default_results] == [
+            (r.artwork_id, r.score) for r in explicit_results
+        ]
+
+    def test_custom_weights_change_final_score(self) -> None:
+        """重みを変更するとスコア合成に反映される。"""
+        from services.search.reranker import Reranker
+
+        vector_only = Reranker(
+            w_vector=1.0, w_motif=0.0, w_color=0.0, w_brightness=0.0, w_freeform=0.0
+        )
+        candidates = [_make_candidate("a", score=0.8, motif_tags=["sky"])]
+        query = _make_query(motif_tags=["sky"])
+
+        results = vector_only.rerank(candidates, query)
+
+        # w_vector=1.0 のみなのでスコアはコサインそのまま
+        assert results[0].score == 0.8
+
+    def test_motif_weight_boost_reorders_results(self) -> None:
+        """motif 重みを支配的にすると、モチーフ一致が上位に来る。"""
+        from services.search.reranker import Reranker
+
+        motif_heavy = Reranker(
+            w_vector=0.1, w_motif=0.9, w_color=0.0, w_brightness=0.0, w_freeform=0.0
+        )
+        candidates = [
+            _make_candidate("vector-high", score=0.95, motif_tags=[]),
+            _make_candidate("motif-match", score=0.5, motif_tags=["sky"]),
+        ]
+        query = _make_query(motif_tags=["sky"])
+
+        results = motif_heavy.rerank(candidates, query)
+
+        assert results[0].artwork_id == "motif-match"

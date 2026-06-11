@@ -1,0 +1,1520 @@
+{
+  "_meta": {
+    "description": "検索品質評価セット (Phase 0)。正解集合はインデックス済みタグ/キャプションから決定論的に生成",
+    "generated_at": "2026-06-10",
+    "generator": "scripts/build_eval_set.py",
+    "alias": "artworks_current",
+    "total_queries": 34,
+    "tag_hit": 21,
+    "tag_miss": 13
+  },
+  "queries": [
+    {
+      "id": "q01",
+      "query": "海の絵",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "ocean",
+          "sea"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "sea"
+      },
+      "relevant_ids": [
+        "aic-100026",
+        "aic-100489",
+        "aic-104463",
+        "aic-109314",
+        "aic-109985",
+        "aic-113064",
+        "aic-117700",
+        "aic-119424",
+        "aic-121377",
+        "aic-128256",
+        "aic-13170",
+        "aic-138009",
+        "aic-143713",
+        "aic-14475",
+        "aic-148789",
+        "aic-149571",
+        "aic-151465",
+        "aic-152747",
+        "aic-16545",
+        "aic-16633",
+        "aic-16659",
+        "aic-16772",
+        "aic-16776",
+        "aic-16831",
+        "aic-17078",
+        "aic-17265",
+        "aic-189152",
+        "aic-191523",
+        "aic-20545",
+        "aic-20701",
+        "aic-22153",
+        "aic-223542",
+        "aic-234877",
+        "aic-250457",
+        "aic-25854",
+        "aic-25872",
+        "aic-272685",
+        "aic-27764",
+        "aic-27943",
+        "aic-28086",
+        "aic-32416",
+        "aic-3422",
+        "aic-38666",
+        "aic-54747",
+        "aic-59772",
+        "aic-64740",
+        "aic-66144",
+        "aic-71191",
+        "aic-71573",
+        "aic-81479",
+        "aic-81537",
+        "aic-88398",
+        "aic-94399",
+        "aic-95993"
+      ]
+    },
+    {
+      "id": "q02",
+      "query": "木のある風景",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "tree"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "tree"
+      },
+      "relevant_ids": [
+        "aic-103166",
+        "aic-10344",
+        "aic-103943",
+        "aic-104106",
+        "aic-104463",
+        "aic-105331",
+        "aic-109314",
+        "aic-109780",
+        "aic-109926",
+        "aic-111062",
+        "aic-113041",
+        "aic-115638",
+        "aic-11732",
+        "aic-117700",
+        "aic-11934",
+        "aic-121377",
+        "aic-122130",
+        "aic-124311",
+        "aic-128256",
+        "aic-129849",
+        "aic-139426",
+        "aic-14475",
+        "aic-14655",
+        "aic-14792",
+        "aic-148789",
+        "aic-149571",
+        "aic-151507",
+        "aic-152747",
+        "aic-159070",
+        "aic-159809",
+        "aic-16633",
+        "aic-16782",
+        "aic-186430",
+        "aic-188629",
+        "aic-189152",
+        "aic-19339",
+        "aic-196029",
+        "aic-197767",
+        "aic-197955",
+        "aic-199580",
+        "aic-210790",
+        "aic-212300",
+        "aic-22725",
+        "aic-243810",
+        "aic-25838",
+        "aic-25854",
+        "aic-25872",
+        "aic-26678",
+        "aic-27",
+        "aic-28146",
+        "aic-30928",
+        "aic-32416",
+        "aic-40549",
+        "aic-44018",
+        "aic-45243",
+        "aic-45401",
+        "aic-54719",
+        "aic-55341",
+        "aic-56940",
+        "aic-58984",
+        "aic-59823",
+        "aic-60294",
+        "aic-64715",
+        "aic-64724",
+        "aic-64740",
+        "aic-64754",
+        "aic-65170",
+        "aic-65845",
+        "aic-65912",
+        "aic-68388",
+        "aic-68433",
+        "aic-68784",
+        "aic-71191",
+        "aic-72342",
+        "aic-72801",
+        "aic-80567",
+        "aic-81479",
+        "aic-81533",
+        "aic-81537",
+        "aic-83149",
+        "aic-87088",
+        "aic-878",
+        "aic-88398",
+        "aic-8980",
+        "aic-9021",
+        "aic-94399",
+        "aic-95993",
+        "aic-97292",
+        "aic-99749"
+      ]
+    },
+    {
+      "id": "q03",
+      "query": "花の絵",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "flower"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "flower"
+      },
+      "relevant_ids": [
+        "aic-100026",
+        "aic-100829",
+        "aic-104463",
+        "aic-10495",
+        "aic-110982",
+        "aic-11789",
+        "aic-11790",
+        "aic-11791",
+        "aic-12977",
+        "aic-133635",
+        "aic-13916",
+        "aic-145457",
+        "aic-14647",
+        "aic-14655",
+        "aic-14817",
+        "aic-149052",
+        "aic-150109",
+        "aic-151507",
+        "aic-153798",
+        "aic-157369",
+        "aic-159069",
+        "aic-16617",
+        "aic-181720",
+        "aic-182672",
+        "aic-189293",
+        "aic-222002",
+        "aic-238367",
+        "aic-259166",
+        "aic-27949",
+        "aic-30928",
+        "aic-3446",
+        "aic-39068",
+        "aic-39954",
+        "aic-40549",
+        "aic-46785",
+        "aic-58925",
+        "aic-65845",
+        "aic-6602",
+        "aic-66537",
+        "aic-66572",
+        "aic-6687",
+        "aic-71191",
+        "aic-71294",
+        "aic-72180",
+        "aic-72905",
+        "aic-74698",
+        "aic-80450",
+        "aic-80594",
+        "aic-83149",
+        "aic-873",
+        "aic-94240",
+        "aic-97292"
+      ]
+    },
+    {
+      "id": "q04",
+      "query": "鳥がいる絵",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "bird"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "bird"
+      },
+      "relevant_ids": [
+        "aic-133864",
+        "aic-138009",
+        "aic-14475",
+        "aic-149052",
+        "aic-157429",
+        "aic-159070",
+        "aic-16772",
+        "aic-181720",
+        "aic-189152",
+        "aic-189293",
+        "aic-272685",
+        "aic-4643",
+        "aic-9021"
+      ]
+    },
+    {
+      "id": "q05",
+      "query": "船の絵",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "boat",
+          "ship"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "boat"
+      },
+      "relevant_ids": [
+        "aic-100489",
+        "aic-109314",
+        "aic-113064",
+        "aic-121377",
+        "aic-128256",
+        "aic-13170",
+        "aic-138009",
+        "aic-14655",
+        "aic-151465",
+        "aic-152747",
+        "aic-16633",
+        "aic-16659",
+        "aic-16776",
+        "aic-25854",
+        "aic-38666",
+        "aic-58984",
+        "aic-71191",
+        "aic-81479"
+      ]
+    },
+    {
+      "id": "q06",
+      "query": "橋のある風景",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "bridge"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "bridge"
+      },
+      "relevant_ids": [
+        "aic-109314",
+        "aic-13170",
+        "aic-138009",
+        "aic-148789",
+        "aic-16544",
+        "aic-16545",
+        "aic-20701",
+        "aic-25872",
+        "aic-26678",
+        "aic-32416",
+        "aic-54719",
+        "aic-58984",
+        "aic-80567",
+        "aic-87088",
+        "aic-94399"
+      ]
+    },
+    {
+      "id": "q07",
+      "query": "川の風景",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "river"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "river"
+      },
+      "relevant_ids": [
+        "aic-103166",
+        "aic-109314",
+        "aic-109926",
+        "aic-122130",
+        "aic-128256",
+        "aic-14655",
+        "aic-149571",
+        "aic-16544",
+        "aic-16545",
+        "aic-16633",
+        "aic-197955",
+        "aic-20701",
+        "aic-26678",
+        "aic-54747",
+        "aic-58984",
+        "aic-59823",
+        "aic-80567",
+        "aic-81479"
+      ]
+    },
+    {
+      "id": "q08",
+      "query": "窓のある部屋",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "window"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "window"
+      },
+      "relevant_ids": [
+        "aic-11934",
+        "aic-129849",
+        "aic-14574",
+        "aic-14647",
+        "aic-152712",
+        "aic-178930",
+        "aic-186398",
+        "aic-186425",
+        "aic-28560",
+        "aic-3446",
+        "aic-43683",
+        "aic-43697",
+        "aic-43714",
+        "aic-43761",
+        "aic-43764",
+        "aic-45317",
+        "aic-45320",
+        "aic-45323",
+        "aic-45327",
+        "aic-45339",
+        "aic-45345",
+        "aic-45348",
+        "aic-45358",
+        "aic-45360",
+        "aic-45366",
+        "aic-45369",
+        "aic-45392",
+        "aic-45395",
+        "aic-45407",
+        "aic-6174",
+        "aic-6602"
+      ]
+    },
+    {
+      "id": "q09",
+      "query": "鏡のある室内",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "interior",
+          "mirror"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "mirror"
+      },
+      "relevant_ids": [
+        "aic-11723",
+        "aic-117618",
+        "aic-39068",
+        "aic-43690",
+        "aic-43693",
+        "aic-43711",
+        "aic-43743",
+        "aic-43751",
+        "aic-43757",
+        "aic-43761",
+        "aic-43764",
+        "aic-43771",
+        "aic-45339",
+        "aic-45345",
+        "aic-45352",
+        "aic-45356",
+        "aic-45366",
+        "aic-45369",
+        "aic-45372",
+        "aic-45382",
+        "aic-45395",
+        "aic-45398",
+        "aic-45404",
+        "aic-61128"
+      ]
+    },
+    {
+      "id": "q10",
+      "query": "帽子をかぶった人物",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "hat",
+          "human figure"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "hat"
+      },
+      "relevant_ids": [
+        "aic-105331",
+        "aic-111625",
+        "aic-117700",
+        "aic-14328",
+        "aic-15728",
+        "aic-16782",
+        "aic-191523",
+        "aic-215536",
+        "aic-222002",
+        "aic-250182",
+        "aic-250190",
+        "aic-250234",
+        "aic-27696",
+        "aic-32221",
+        "aic-32288",
+        "aic-39068",
+        "aic-40549",
+        "aic-65089",
+        "aic-6602",
+        "aic-66261",
+        "aic-80450",
+        "aic-93433"
+      ]
+    },
+    {
+      "id": "q11",
+      "query": "シャンデリアのある部屋",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "chandelier"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "chandelier"
+      },
+      "relevant_ids": [
+        "aic-13560",
+        "aic-43693",
+        "aic-43711",
+        "aic-43714",
+        "aic-43739",
+        "aic-43743",
+        "aic-43751",
+        "aic-43761",
+        "aic-43771",
+        "aic-45317",
+        "aic-45327",
+        "aic-45336",
+        "aic-45352",
+        "aic-45356",
+        "aic-45366",
+        "aic-45369",
+        "aic-45372",
+        "aic-45374",
+        "aic-45379",
+        "aic-45382",
+        "aic-45392",
+        "aic-45395",
+        "aic-45398",
+        "aic-45401",
+        "aic-45404",
+        "aic-45407"
+      ]
+    },
+    {
+      "id": "q12",
+      "query": "暖炉のある部屋",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "fireplace"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "fireplace"
+      },
+      "relevant_ids": [
+        "aic-43683",
+        "aic-43686",
+        "aic-43690",
+        "aic-43693",
+        "aic-43711",
+        "aic-43739",
+        "aic-43743",
+        "aic-43751",
+        "aic-43757",
+        "aic-45317",
+        "aic-45320",
+        "aic-45323",
+        "aic-45327",
+        "aic-45336",
+        "aic-45339",
+        "aic-45345",
+        "aic-45348",
+        "aic-45352",
+        "aic-45360",
+        "aic-45366",
+        "aic-45369",
+        "aic-45372",
+        "aic-45374",
+        "aic-45382",
+        "aic-45388",
+        "aic-45392",
+        "aic-45395",
+        "aic-45398",
+        "aic-45404",
+        "aic-45407",
+        "aic-94241"
+      ]
+    },
+    {
+      "id": "q13",
+      "query": "女性の絵",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "woman"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "woman"
+      },
+      "relevant_ids": [
+        "aic-104106",
+        "aic-11136",
+        "aic-111902",
+        "aic-11723",
+        "aic-12888",
+        "aic-13560",
+        "aic-13572",
+        "aic-14572",
+        "aic-14647",
+        "aic-153798",
+        "aic-15705",
+        "aic-159069",
+        "aic-16622",
+        "aic-16636",
+        "aic-182672",
+        "aic-215543",
+        "aic-222002",
+        "aic-249956",
+        "aic-250075",
+        "aic-272685",
+        "aic-36005",
+        "aic-40549",
+        "aic-46785",
+        "aic-54166",
+        "aic-54173",
+        "aic-59779",
+        "aic-59944",
+        "aic-6174",
+        "aic-65089",
+        "aic-6602",
+        "aic-66261",
+        "aic-80587",
+        "aic-80594",
+        "aic-8325",
+        "aic-8636",
+        "aic-878",
+        "aic-94241",
+        "aic-94841"
+      ]
+    },
+    {
+      "id": "q14",
+      "query": "ドレスを着た女性",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "dress",
+          "woman"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "dress"
+      },
+      "relevant_ids": [
+        "aic-105331",
+        "aic-11136",
+        "aic-11723",
+        "aic-119424",
+        "aic-12888",
+        "aic-13572",
+        "aic-14572",
+        "aic-16622",
+        "aic-22725",
+        "aic-249956",
+        "aic-250075",
+        "aic-27949",
+        "aic-32317",
+        "aic-39068",
+        "aic-40549",
+        "aic-46785",
+        "aic-54173",
+        "aic-59779",
+        "aic-6174",
+        "aic-67170",
+        "aic-69816",
+        "aic-80587",
+        "aic-8325"
+      ]
+    },
+    {
+      "id": "q15",
+      "query": "丘のある風景",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "hill"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "hill"
+      },
+      "relevant_ids": [
+        "aic-103166",
+        "aic-109926",
+        "aic-11934",
+        "aic-122130",
+        "aic-151507",
+        "aic-159070",
+        "aic-159809",
+        "aic-186430",
+        "aic-212300",
+        "aic-40549",
+        "aic-60239",
+        "aic-65845",
+        "aic-65912",
+        "aic-65937",
+        "aic-93433"
+      ]
+    },
+    {
+      "id": "q16",
+      "query": "椅子のある部屋",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "chair"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "motif",
+        "value": "chair"
+      },
+      "relevant_ids": [
+        "aic-117618",
+        "aic-12888",
+        "aic-139426",
+        "aic-14574",
+        "aic-14650",
+        "aic-16636",
+        "aic-197767",
+        "aic-249956",
+        "aic-250182",
+        "aic-250234",
+        "aic-27949",
+        "aic-28560",
+        "aic-36005",
+        "aic-39954",
+        "aic-43683",
+        "aic-43757",
+        "aic-45323",
+        "aic-45345",
+        "aic-45360",
+        "aic-45366",
+        "aic-45388",
+        "aic-4877",
+        "aic-59779",
+        "aic-61128",
+        "aic-7690",
+        "aic-80587",
+        "aic-94241"
+      ]
+    },
+    {
+      "id": "q17",
+      "query": "もの悲しい雰囲気の作品",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "mood",
+        "value": "melancholic"
+      },
+      "relevant_ids": [
+        "aic-109985",
+        "aic-115638",
+        "aic-119424",
+        "aic-14328",
+        "aic-150109",
+        "aic-151507",
+        "aic-15705",
+        "aic-16776",
+        "aic-215543",
+        "aic-2156",
+        "aic-243810",
+        "aic-26678",
+        "aic-61128",
+        "aic-6171",
+        "aic-63430",
+        "aic-64724",
+        "aic-65170",
+        "aic-66261",
+        "aic-69816",
+        "aic-7601",
+        "aic-80336",
+        "aic-878",
+        "aic-88398",
+        "aic-97884"
+      ]
+    },
+    {
+      "id": "q18",
+      "query": "劇的で迫力のある場面",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "mood",
+        "value": "dramatic"
+      },
+      "relevant_ids": [
+        "aic-103391",
+        "aic-109985",
+        "aic-110867",
+        "aic-119383",
+        "aic-128256",
+        "aic-133864",
+        "aic-13560",
+        "aic-14475",
+        "aic-151465",
+        "aic-16776",
+        "aic-17078",
+        "aic-189152",
+        "aic-20545",
+        "aic-223542",
+        "aic-250178",
+        "aic-25854",
+        "aic-272685",
+        "aic-65912",
+        "aic-81479",
+        "aic-88398",
+        "aic-94240",
+        "aic-97884",
+        "aic-97912"
+      ]
+    },
+    {
+      "id": "q19",
+      "query": "ノスタルジックな雰囲気",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "mood",
+        "value": "nostalgic"
+      },
+      "relevant_ids": [
+        "aic-105331",
+        "aic-11129",
+        "aic-11791",
+        "aic-125967",
+        "aic-13916",
+        "aic-143713",
+        "aic-150140",
+        "aic-181720",
+        "aic-185495",
+        "aic-197767",
+        "aic-197773",
+        "aic-197955",
+        "aic-199580",
+        "aic-215537",
+        "aic-250075",
+        "aic-250190",
+        "aic-27",
+        "aic-41315",
+        "aic-43757",
+        "aic-45348",
+        "aic-45407",
+        "aic-54166",
+        "aic-5610",
+        "aic-56940",
+        "aic-66537",
+        "aic-66572",
+        "aic-69816",
+        "aic-71573"
+      ]
+    },
+    {
+      "id": "q20",
+      "query": "幻想的な雰囲気の絵",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "mood",
+        "value": "ethereal"
+      },
+      "relevant_ids": [
+        "aic-100026",
+        "aic-104463",
+        "aic-109985",
+        "aic-110982",
+        "aic-133635",
+        "aic-150109",
+        "aic-151507",
+        "aic-16544",
+        "aic-182672",
+        "aic-20701",
+        "aic-234877",
+        "aic-272685",
+        "aic-3446",
+        "aic-58925",
+        "aic-66572",
+        "aic-71294",
+        "aic-72180",
+        "aic-80594",
+        "aic-8636",
+        "aic-89157",
+        "aic-9148"
+      ]
+    },
+    {
+      "id": "q21",
+      "query": "優雅で上品な作品",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "mood",
+        "value": "elegant"
+      },
+      "relevant_ids": [
+        "aic-100829",
+        "aic-103943",
+        "aic-10495",
+        "aic-110867",
+        "aic-11136",
+        "aic-111902",
+        "aic-111986",
+        "aic-117618",
+        "aic-133635",
+        "aic-13560",
+        "aic-13572",
+        "aic-146061",
+        "aic-151991",
+        "aic-157429",
+        "aic-16622",
+        "aic-16636",
+        "aic-18161",
+        "aic-182672",
+        "aic-185905",
+        "aic-192781",
+        "aic-222002",
+        "aic-259166",
+        "aic-32317",
+        "aic-43683",
+        "aic-43693",
+        "aic-43711",
+        "aic-43714",
+        "aic-43739",
+        "aic-43743",
+        "aic-43751",
+        "aic-43761",
+        "aic-43764",
+        "aic-43771",
+        "aic-45327",
+        "aic-45336",
+        "aic-45339",
+        "aic-45345",
+        "aic-45352",
+        "aic-45356",
+        "aic-45358",
+        "aic-45366",
+        "aic-45369",
+        "aic-45372",
+        "aic-45374",
+        "aic-45379",
+        "aic-45392",
+        "aic-45395",
+        "aic-45398",
+        "aic-45401",
+        "aic-45404",
+        "aic-46785",
+        "aic-54166",
+        "aic-54173",
+        "aic-63576",
+        "aic-65089",
+        "aic-6602",
+        "aic-6687",
+        "aic-69137",
+        "aic-69138",
+        "aic-72905",
+        "aic-80450",
+        "aic-81576",
+        "aic-83149",
+        "aic-8636"
+      ]
+    },
+    {
+      "id": "q22",
+      "query": "厳かな雰囲気の絵",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "mood",
+        "value": "solemn"
+      },
+      "relevant_ids": [
+        "aic-107312",
+        "aic-110268",
+        "aic-143697",
+        "aic-143882",
+        "aic-146359",
+        "aic-197767",
+        "aic-197773",
+        "aic-234877",
+        "aic-23766",
+        "aic-43784",
+        "aic-4877",
+        "aic-50062",
+        "aic-60812",
+        "aic-96841"
+      ]
+    },
+    {
+      "id": "q23",
+      "query": "遊び心のある楽しい絵",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "mood",
+        "value": "playful"
+      },
+      "relevant_ids": [
+        "aic-110982",
+        "aic-11129",
+        "aic-11136",
+        "aic-14655",
+        "aic-159070",
+        "aic-181720",
+        "aic-185495",
+        "aic-188629",
+        "aic-202468",
+        "aic-204686",
+        "aic-215537",
+        "aic-4643",
+        "aic-56940",
+        "aic-66537",
+        "aic-71573",
+        "aic-81558"
+      ]
+    },
+    {
+      "id": "q24",
+      "query": "印象派の作品",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "style",
+        "value": "impressionism"
+      },
+      "relevant_ids": [
+        "aic-100026",
+        "aic-103391",
+        "aic-104106",
+        "aic-109314",
+        "aic-109780",
+        "aic-110867",
+        "aic-110982",
+        "aic-111625",
+        "aic-111656",
+        "aic-111902",
+        "aic-113064",
+        "aic-11723",
+        "aic-117700",
+        "aic-121377",
+        "aic-125967",
+        "aic-128256",
+        "aic-13170",
+        "aic-13560",
+        "aic-13745",
+        "aic-138009",
+        "aic-13916",
+        "aic-139426",
+        "aic-14572",
+        "aic-145808",
+        "aic-14647",
+        "aic-14650",
+        "aic-14655",
+        "aic-14792",
+        "aic-14817",
+        "aic-151507",
+        "aic-152712",
+        "aic-153798",
+        "aic-154121",
+        "aic-15705",
+        "aic-15728",
+        "aic-16544",
+        "aic-16545",
+        "aic-16549",
+        "aic-16571",
+        "aic-16617",
+        "aic-16622",
+        "aic-16633",
+        "aic-16659",
+        "aic-16758",
+        "aic-16772",
+        "aic-16776",
+        "aic-16782",
+        "aic-16831",
+        "aic-186398",
+        "aic-186425",
+        "aic-186430",
+        "aic-189152",
+        "aic-191523",
+        "aic-196029",
+        "aic-20545",
+        "aic-20701",
+        "aic-250457",
+        "aic-25838",
+        "aic-25854",
+        "aic-25872",
+        "aic-27764",
+        "aic-28086",
+        "aic-30928",
+        "aic-31813",
+        "aic-3422",
+        "aic-3446",
+        "aic-38666",
+        "aic-39068",
+        "aic-40549",
+        "aic-41315",
+        "aic-44018",
+        "aic-44892",
+        "aic-45243",
+        "aic-46785",
+        "aic-55341",
+        "aic-56940",
+        "aic-58984",
+        "aic-59779",
+        "aic-59823",
+        "aic-59944",
+        "aic-60239",
+        "aic-60294",
+        "aic-63318",
+        "aic-63576",
+        "aic-64715",
+        "aic-64724",
+        "aic-64740",
+        "aic-64754",
+        "aic-64957",
+        "aic-65089",
+        "aic-65170",
+        "aic-66144",
+        "aic-69138",
+        "aic-7157",
+        "aic-71573",
+        "aic-72183",
+        "aic-72342",
+        "aic-72801",
+        "aic-72896",
+        "aic-74947",
+        "aic-80336",
+        "aic-80450",
+        "aic-80587",
+        "aic-80611",
+        "aic-81479",
+        "aic-81533",
+        "aic-81537",
+        "aic-81551",
+        "aic-81558",
+        "aic-81576",
+        "aic-82092",
+        "aic-83149",
+        "aic-8325",
+        "aic-8636",
+        "aic-87088",
+        "aic-873",
+        "aic-87643",
+        "aic-878",
+        "aic-9148",
+        "aic-93433",
+        "aic-94240",
+        "aic-94241",
+        "aic-94399",
+        "aic-96690",
+        "aic-97292",
+        "aic-99749"
+      ]
+    },
+    {
+      "id": "q25",
+      "query": "水彩で描かれた作品",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "style",
+        "value": "watercolor"
+      },
+      "relevant_ids": [
+        "aic-113064",
+        "aic-13916",
+        "aic-14792",
+        "aic-14817",
+        "aic-15728",
+        "aic-16776",
+        "aic-16782",
+        "aic-178930",
+        "aic-185495",
+        "aic-186430",
+        "aic-196029",
+        "aic-25838",
+        "aic-30928",
+        "aic-49701",
+        "aic-66537",
+        "aic-72896",
+        "aic-80336",
+        "aic-83149",
+        "aic-93433",
+        "aic-99749"
+      ]
+    },
+    {
+      "id": "q26",
+      "query": "ラフなスケッチ",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "style",
+        "value": "sketch"
+      },
+      "relevant_ids": [
+        "aic-11129",
+        "aic-113041",
+        "aic-113436",
+        "aic-13572",
+        "aic-138009",
+        "aic-13916",
+        "aic-139426",
+        "aic-14475",
+        "aic-145808",
+        "aic-150832",
+        "aic-15860",
+        "aic-159077",
+        "aic-191523",
+        "aic-196029",
+        "aic-19926",
+        "aic-24926",
+        "aic-25838",
+        "aic-25845",
+        "aic-25854",
+        "aic-27696",
+        "aic-3446",
+        "aic-36005",
+        "aic-41315",
+        "aic-4939",
+        "aic-55341",
+        "aic-6171",
+        "aic-6174",
+        "aic-63430",
+        "aic-63576",
+        "aic-65089",
+        "aic-66958",
+        "aic-7157",
+        "aic-72896",
+        "aic-74947",
+        "aic-80611",
+        "aic-82092",
+        "aic-8325",
+        "aic-8636",
+        "aic-94399",
+        "aic-96690"
+      ]
+    },
+    {
+      "id": "q27",
+      "query": "アールヌーヴォー様式の作品",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "style",
+        "value": "art_nouveau"
+      },
+      "relevant_ids": [
+        "aic-103943",
+        "aic-109926",
+        "aic-110982",
+        "aic-11136",
+        "aic-111986",
+        "aic-133635",
+        "aic-13560",
+        "aic-145457",
+        "aic-149052",
+        "aic-151991",
+        "aic-18161",
+        "aic-182672",
+        "aic-185905",
+        "aic-192781",
+        "aic-234877",
+        "aic-61128",
+        "aic-6174",
+        "aic-63576",
+        "aic-64884",
+        "aic-6602",
+        "aic-67170",
+        "aic-71294",
+        "aic-72905",
+        "aic-7690",
+        "aic-80594",
+        "aic-9155"
+      ]
+    },
+    {
+      "id": "q28",
+      "query": "夕暮れどきの情景",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "evening"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "caption",
+        "value": "sunset|dusk|twilight|evening"
+      },
+      "relevant_ids": [
+        "aic-111656",
+        "aic-115638",
+        "aic-152747",
+        "aic-243810",
+        "aic-64724",
+        "aic-64740",
+        "aic-65170",
+        "aic-81479",
+        "aic-94841"
+      ]
+    },
+    {
+      "id": "q29",
+      "query": "雪が積もった景色",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "snow"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "caption",
+        "value": "snow"
+      },
+      "relevant_ids": [
+        "aic-109780",
+        "aic-243810",
+        "aic-60294",
+        "aic-72801"
+      ]
+    },
+    {
+      "id": "q30",
+      "query": "夜の情景",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "night"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "caption",
+        "value": "\\bnight|nocturnal|moonlit"
+      },
+      "relevant_ids": [
+        "aic-13560",
+        "aic-243810",
+        "aic-26678",
+        "aic-80594"
+      ]
+    },
+    {
+      "id": "q31",
+      "query": "嵐のような荒れた天気",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "storm"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "caption",
+        "value": "storm|turbulent|rough sea"
+      },
+      "relevant_ids": [
+        "aic-151465",
+        "aic-16776",
+        "aic-17078",
+        "aic-25854",
+        "aic-272685",
+        "aic-55380"
+      ]
+    },
+    {
+      "id": "q32",
+      "query": "読書をしている人",
+      "type": "tag_hit",
+      "extracted_filters": {
+        "motif_tags": [
+          "reading"
+        ],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "caption",
+        "value": "\\breading\\b|\\bbook\\b"
+      },
+      "relevant_ids": [
+        "aic-14574",
+        "aic-19926",
+        "aic-3446",
+        "aic-40549",
+        "aic-4877"
+      ]
+    },
+    {
+      "id": "q33",
+      "query": "都会の街並み",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "caption",
+        "value": "\\bcity\\b|urban|street scene"
+      },
+      "relevant_ids": [
+        "aic-111651",
+        "aic-11774",
+        "aic-11934",
+        "aic-196332",
+        "aic-196336",
+        "aic-196346",
+        "aic-196375",
+        "aic-215537",
+        "aic-22711",
+        "aic-32382",
+        "aic-81551"
+      ]
+    },
+    {
+      "id": "q34",
+      "query": "子どもが描かれた絵",
+      "type": "tag_miss",
+      "extracted_filters": {
+        "motif_tags": [],
+        "color_tags": []
+      },
+      "ground_truth": {
+        "kind": "caption",
+        "value": "\\bchild\\b|children|\\bboy\\b|\\bgirl\\b"
+      },
+      "relevant_ids": [
+        "aic-105331",
+        "aic-13916",
+        "aic-14574",
+        "aic-196029",
+        "aic-215543",
+        "aic-215546",
+        "aic-56940",
+        "aic-69816",
+        "aic-71191",
+        "aic-71573",
+        "aic-77581",
+        "aic-81558",
+        "aic-94241"
+      ]
+    }
+  ]
+}

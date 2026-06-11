@@ -25,3 +25,7 @@ config/*-firebase-adminsdk-*.json
 
 # Qdrant data
 qdrant_data/
+
+# Firebase emulator export data (シード画像、--import/--export-on-exit で使用)
+firebase-data/
+firebase-debug.log

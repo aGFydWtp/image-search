@@ -7,14 +7,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from shared.qdrant.alias_admin import AliasAdmin, SwapResult
-from shared.qdrant.repository import QdrantRepository
-from shared.qdrant.validation import CheckResult, ValidationGate, ValidationReport
 from services.ingestion.reindex import (
     CollectionExistsError,
     ReindexOrchestrator,
     ReindexResult,
 )
+from shared.qdrant.alias_admin import AliasAdmin, SwapResult
+from shared.qdrant.repository import QdrantRepository
+from shared.qdrant.validation import CheckResult, ValidationGate, ValidationReport
 
 
 def _passed_report() -> ValidationReport:

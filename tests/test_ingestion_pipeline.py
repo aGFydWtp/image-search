@@ -63,18 +63,23 @@ def _make_preprocessed() -> PreprocessedImage:
     )
 
 
-def _make_vector(val: float = 0.1) -> list[float]:
-    return [val] * 1152
+def _make_vector(val: float = 0.1, dim: int = 1152) -> list[float]:
+    return [val] * dim
 
 
 def _mock_dependencies():
     """全依存をモックしたdictを返す。"""
+    from shared.sparse.bm25 import SparseVector
+
     vlm = MagicMock()
     vlm.extract_metadata.return_value = _make_vlm_result()
 
     embedding = MagicMock()
     embedding.embed_image.return_value = _make_vector(0.1)
-    embedding.embed_text.return_value = _make_vector(0.2)
+    embedding.embed_text_e5.return_value = _make_vector(0.3, dim=1024)
+
+    bm25 = MagicMock()
+    bm25.embed_doc.return_value = SparseVector(indices=[7], values=[1.5])
 
     qdrant = MagicMock()
     qdrant.exists.return_value = False
@@ -91,6 +96,7 @@ def _mock_dependencies():
     return {
         "vlm_client": vlm,
         "embedding_client": embedding,
+        "bm25_encoder": bm25,
         "qdrant_repo": qdrant,
         "preprocessor": preprocessor,
         "color_extractor": color_extractor,
@@ -121,7 +127,8 @@ class TestIngestionServiceProcessArtwork:
         deps["color_extractor"].extract.assert_called_once()
         deps["taxonomy_mapper"].normalize.assert_called_once()
         deps["embedding_client"].embed_image.assert_called_once()
-        deps["embedding_client"].embed_text.assert_called_once()
+        deps["embedding_client"].embed_text_e5.assert_called_once()
+        deps["bm25_encoder"].embed_doc.assert_called_once()
         deps["qdrant_repo"].upsert_artwork.assert_called_once()
 
     def test_upsert_called_with_correct_artwork_id(self) -> None:
@@ -159,10 +166,11 @@ class TestIngestionServiceProcessArtwork:
         deps["vlm_client"].extract_metadata.assert_called_once()
         # Image embedding called
         deps["embedding_client"].embed_image.assert_called_once()
-        # Text embedding called after caption ready
-        deps["embedding_client"].embed_text.assert_called_once()
+        # Text embedding (e5) called after caption ready
+        deps["embedding_client"].embed_text_e5.assert_called_once()
 
-    def test_text_embedding_uses_caption(self) -> None:
+    def test_text_embedding_uses_e5_passage_with_caption(self) -> None:
+        """text_semantic は検索と同一エンドポイント (e5, kind=passage) で生成する (Req 1.6)。"""
         from services.ingestion.pipeline import IngestionService
 
         deps = _mock_dependencies()
@@ -176,8 +184,73 @@ class TestIngestionServiceProcessArtwork:
             artist_name="A",
         )
 
-        text_arg = deps["embedding_client"].embed_text.call_args.args[0]
-        assert "calm sunset" in text_arg.lower()
+        call = deps["embedding_client"].embed_text_e5.call_args
+        assert "calm sunset" in call.args[0].lower()
+        assert call.kwargs["kind"] == "passage"
+        # SigLIP2 の embed_text は呼ばれない (text_semantic は e5 に置き換え)
+        deps["embedding_client"].embed_text.assert_not_called()
+
+    def test_bm25_doc_embedding_uses_caption_and_normalized_tags(self) -> None:
+        """bm25 はキャプション + 正規化タグから生成する (Req 2.1)。"""
+        from services.ingestion.pipeline import IngestionService
+
+        deps = _mock_dependencies()
+        svc = IngestionService(**deps)
+
+        svc.process_artwork(
+            artwork_id="art-001",
+            image_bytes=_make_image_bytes(),
+            image_url="https://example.com/img.jpg",
+            title="T",
+            artist_name="A",
+        )
+
+        call = deps["bm25_encoder"].embed_doc.call_args
+        assert call.kwargs["caption"] == "A calm sunset"
+        tags = call.kwargs["tags"]
+        # 正規化タグ (mood/motif/style/subject) + 色タグが含まれる
+        for expected in ("calm", "sky", "sea", "impressionism", "landscape", "orange"):
+            assert expected in tags
+
+    def test_upsert_receives_e5_text_vector_and_bm25_sparse(self) -> None:
+        """upsert には e5 の text_semantic (1024) と bm25 sparse を渡す。"""
+        from services.ingestion.pipeline import IngestionService
+        from shared.sparse.bm25 import SparseVector
+
+        deps = _mock_dependencies()
+        svc = IngestionService(**deps)
+
+        svc.process_artwork(
+            artwork_id="art-001",
+            image_bytes=_make_image_bytes(),
+            image_url="https://example.com/img.jpg",
+            title="T",
+            artist_name="A",
+        )
+
+        call_kwargs = deps["qdrant_repo"].upsert_artwork.call_args.kwargs
+        assert len(call_kwargs["text_vector"]) == 1024
+        assert call_kwargs["bm25_vector"] == SparseVector(indices=[7], values=[1.5])
+
+    def test_without_bm25_encoder_upserts_dense_only(self) -> None:
+        """bm25_encoder 未注入 (legacy 互換) では bm25_vector を渡さない。"""
+        from services.ingestion.pipeline import IngestionService
+
+        deps = _mock_dependencies()
+        deps.pop("bm25_encoder")
+        svc = IngestionService(**deps)
+
+        result = svc.process_artwork(
+            artwork_id="art-001",
+            image_bytes=_make_image_bytes(),
+            image_url="https://example.com/img.jpg",
+            title="T",
+            artist_name="A",
+        )
+
+        assert result is True
+        call_kwargs = deps["qdrant_repo"].upsert_artwork.call_args.kwargs
+        assert call_kwargs.get("bm25_vector") is None
 
 
 class TestIngestionServiceErrorHandling:

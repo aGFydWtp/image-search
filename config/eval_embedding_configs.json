@@ -1,0 +1,36 @@
+{
+  "configs": [
+    {
+      "config_id": "siglip2-en-baseline",
+      "backend": "siglip2_service",
+      "model_id": "siglip2",
+      "caption_lang": "en",
+      "query_prefix": "",
+      "doc_prefix": ""
+    },
+    {
+      "config_id": "e5-large-en",
+      "backend": "sentence_transformers",
+      "model_id": "intfloat/multilingual-e5-large",
+      "caption_lang": "en",
+      "query_prefix": "query: ",
+      "doc_prefix": "passage: "
+    },
+    {
+      "config_id": "bge-m3-en",
+      "backend": "sentence_transformers",
+      "model_id": "BAAI/bge-m3",
+      "caption_lang": "en",
+      "query_prefix": "",
+      "doc_prefix": ""
+    },
+    {
+      "config_id": "ruri-v3-ja",
+      "backend": "sentence_transformers",
+      "model_id": "cl-nagoya/ruri-v3-310m",
+      "caption_lang": "ja",
+      "query_prefix": "検索クエリ: ",
+      "doc_prefix": "検索文書: "
+    }
+  ]
+}

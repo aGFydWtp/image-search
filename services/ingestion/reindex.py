@@ -30,8 +30,8 @@ from shared.qdrant.alias_admin import (
     AliasAdmin,
     CollectionNotFoundError,
     PhysicalCollectionInUseError,
+    SwapResult,
 )
-from shared.qdrant.alias_admin import SwapResult
 from shared.qdrant.factory import build_repository
 from shared.qdrant.repository import QdrantRepository
 from shared.qdrant.sample_queries import (
@@ -359,6 +359,23 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     catchup.add_argument("--batch-size", type=int, default=100)
 
+    migrate = sub.add_parser(
+        "migrate",
+        help="旧コレクションを scroll 変換して新スキーマのコレクションを構築 (VLM 不要)",
+    )
+    migrate.add_argument("--target-version", required=True, type=_validate_version)
+    migrate.add_argument(
+        "--source",
+        required=True,
+        type=_validate_physical_name,
+        help="変換元の旧物理コレクション (例: artworks_v1)",
+    )
+    migrate.add_argument("--batch-size", type=int, default=100)
+    migrate.add_argument("--force-recreate", action="store_true")
+    migrate.add_argument("--dry-run", action="store_true")
+    migrate.add_argument("--skip-validation", action="store_true")
+    migrate.add_argument("--sample-ratio", type=float, default=None)
+
     return parser
 
 
@@ -380,6 +397,7 @@ class _TargetedRepository:
         image_vector: list[float],
         text_vector: list[float],
         payload,
+        bm25_vector=None,
     ) -> None:
         self._delegate.upsert_artwork(
             artwork_id=artwork_id,
@@ -387,6 +405,7 @@ class _TargetedRepository:
             text_vector=text_vector,
             payload=payload,
             target_collection=self._target,
+            bm25_vector=bm25_vector,
         )
 
     def exists(self, artwork_id: str) -> bool:
@@ -411,6 +430,7 @@ def _build_populate(
     from services.ingestion.pipeline import IngestionService
     from shared.clients.embedding import EmbeddingClient
     from shared.clients.vlm import VLMClient
+    from shared.sparse.bm25 import Bm25Encoder
     from shared.taxonomy.mapper import TaxonomyMapper
 
     firebase = FirebaseStorageClient(
@@ -422,6 +442,7 @@ def _build_populate(
     preprocessor = ImagePreprocessor()
     color_extractor = ColorExtractor()
     taxonomy_mapper = TaxonomyMapper()
+    bm25_encoder = Bm25Encoder(model_id=settings.bm25_model_id)
 
     def _populate(target: str) -> Iterable[bool]:
         ingestion = IngestionService(
@@ -431,6 +452,7 @@ def _build_populate(
             preprocessor=preprocessor,
             color_extractor=color_extractor,
             taxonomy_mapper=taxonomy_mapper,
+            bm25_encoder=bm25_encoder,
         )
         for blob_path in firebase.list_images(prefix=settings.firebase_storage_prefix):
             artwork_id = firebase.extract_artwork_id(blob_path)
@@ -457,6 +479,66 @@ def _load_sample_vectors(settings: Settings) -> list[list[float]]:
     queries = load_sample_queries(settings.reindex_sample_queries_path)
     embedding = EmbeddingClient(settings=settings)
     return embed_sample_queries(queries, embed_text=embedding.embed_text)
+
+
+def _load_sample_vectors_migrate(settings: Settings) -> list[list[float]]:
+    """migrate モード (新スキーマ) 用のサンプルベクトルを読み込む。
+
+    - schema v2 (build_reindex_samples.py で再生成): 事前計算済み
+      text_semantic ベクトル (e5 1024 次元) をそのまま使う
+    - schema v1 (テキストのみ): e5 (kind=query) でその場でベクトル化する
+
+    テストでは本関数自体をパッチで差し替える。
+    """
+    import json
+    from pathlib import Path
+
+    from shared.clients.embedding import EmbeddingClient
+
+    path = Path(settings.reindex_sample_queries_path)
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SampleQueriesError(f"failed to read sample queries {path}: {exc}") from exc
+
+    if isinstance(raw, dict) and raw.get("version") == 2:
+        samples = raw.get("samples")
+        if not isinstance(samples, list) or not samples:
+            raise SampleQueriesError(f"{path}: schema v2 requires non-empty 'samples'")
+        vectors: list[list[float]] = []
+        for index, item in enumerate(samples):
+            vector = item.get("text_semantic") if isinstance(item, dict) else None
+            if not isinstance(vector, list) or not vector:
+                raise SampleQueriesError(
+                    f"{path}: samples[{index}] is missing 'text_semantic'"
+                )
+            vectors.append(vector)
+        return vectors
+
+    queries = load_sample_queries(path)
+    embedding = EmbeddingClient(settings=settings)
+    return embed_sample_queries(
+        queries,
+        embed_text=lambda text: embedding.embed_text_e5(text, kind="query"),
+    )
+
+
+def _build_migrator(settings: Settings, client: QdrantClient, source: str, batch_size: int):
+    """ReindexMigrator を実依存 (EmbeddingClient / Bm25Encoder) 込みで組み立てる。
+
+    テストでは本関数自体をパッチで差し替える。
+    """
+    from services.ingestion.migrator import ReindexMigrator
+    from shared.clients.embedding import EmbeddingClient
+    from shared.sparse.bm25 import Bm25Encoder
+
+    return ReindexMigrator(
+        client=client,
+        embedding_client=EmbeddingClient(settings=settings),
+        bm25_encoder=Bm25Encoder(model_id=settings.bm25_model_id),
+        source_collection=source,
+        batch_size=batch_size,
+    )
 
 
 def _cmd_run(args: argparse.Namespace, settings: Settings) -> int:
@@ -606,12 +688,71 @@ def _cmd_catchup(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def _cmd_migrate(args: argparse.Namespace, settings: Settings) -> int:
+    """migrate モード: 旧コレクションの scroll 変換で新コレクションを構築する。"""
+    from services.ingestion.migrator import MigrationPreconditionError
+
+    client, _, repo = build_repository(settings)
+    admin = AliasAdmin(client=client)
+    ratio = (
+        args.sample_ratio
+        if args.sample_ratio is not None
+        else settings.reindex_validation_ratio
+    )
+    gate = ValidationGate(client=client, sample_ratio_threshold=ratio)
+    orch = ReindexOrchestrator(
+        client=client,
+        repository=repo,
+        alias_admin=admin,
+        validation_gate=gate,
+        alias_name=settings.qdrant_alias,
+    )
+
+    migrator = _build_migrator(settings, client, args.source, args.batch_size)
+    try:
+        migrator.check_preconditions()
+    except MigrationPreconditionError as exc:
+        logger.error(
+            "migrate preconditions failed",
+            extra={
+                "event": "reindex.migrate.preconditions_failed",
+                "source": args.source,
+                "error": str(exc),
+            },
+        )
+        return 2
+
+    try:
+        sample_vectors = _load_sample_vectors_migrate(settings)
+    except SampleQueriesError as exc:
+        logger.error(
+            "failed to load sample queries",
+            extra={"event": "reindex.samples.load_failed", "error": str(exc)},
+        )
+        return 2
+
+    target = _physical_name(args.target_version)
+    result = orch.run(
+        target_collection=target,
+        populate=migrator.populate,
+        sample_query_vectors=sample_vectors,
+        force_recreate=args.force_recreate,
+        dry_run=args.dry_run,
+        skip_validation=args.skip_validation,
+    )
+
+    if args.dry_run:
+        return 0
+    return 0 if result.swapped else 1
+
+
 _DISPATCH: dict[str, Callable[[argparse.Namespace, Settings], int]] = {
     "run": _cmd_run,
     "rollback": _cmd_rollback,
     "drop-collection": _cmd_drop,
     "init-alias": _cmd_init_alias,
     "catchup": _cmd_catchup,
+    "migrate": _cmd_migrate,
 }
 
 

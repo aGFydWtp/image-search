@@ -53,6 +53,7 @@ class VLMClient:
 
     def __init__(self, settings: Settings) -> None:
         self._base_url = settings.lm_studio_url
+        self._model = settings.lm_studio_model
         self._http_client = httpx.Client(timeout=_TIMEOUT_SECONDS)
 
     def close(self) -> None:
@@ -120,6 +121,9 @@ class VLMClient:
                 },
             },
         }
+        # 複数モデルロード時の決定論性のため、指定があれば model を送る。
+        if self._model:
+            body["model"] = self._model
 
         try:
             response = self._http_client.post(url, json=body)
@@ -131,9 +135,16 @@ class VLMClient:
 
         data = response.json()
         try:
-            return data["choices"][0]["message"]["content"]
+            message = data["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as e:
             raise VLMExtractionError(f"Unexpected LM Studio response structure: {e}") from e
+
+        content = message.get("content") or ""
+        if not content.strip():
+            # thinking モデル (Qwen3 系等) は構造化出力を reasoning_content に出し、
+            # content を空のまま返すことがある。その場合は reasoning_content を使う。
+            content = message.get("reasoning_content") or ""
+        return content
 
     def _build_messages(self, image_bytes: bytes, prompt: str) -> list[dict[str, Any]]:
         """OpenAI vision形式のメッセージを構築する。"""
