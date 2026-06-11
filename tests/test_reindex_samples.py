@@ -100,11 +100,37 @@ class TestLoad:
             load_sample_queries(file)
 
     def test_unsupported_schema_version_raises(self, tmp_path: Path) -> None:
-        file = _write(tmp_path / "samples.json", {"version": 2, "queries": []})
+        file = _write(tmp_path / "samples.json", {"version": 3, "queries": []})
 
         with pytest.raises(SampleQueriesError) as exc:
             load_sample_queries(file)
         assert "version" in str(exc.value).lower()
+
+    def test_schema_v2_extracts_label_and_text_from_samples(
+        self, tmp_path: Path
+    ) -> None:
+        """schema v2 (事前計算ベクトル付き) からも label/text を抽出できる。"""
+        file = _write(
+            tmp_path / "samples.json",
+            {
+                "version": 2,
+                "model": "intfloat/multilingual-e5-large",
+                "samples": [
+                    {
+                        "label": "mood_calm",
+                        "text": "やさしい雰囲気の風景",
+                        "text_semantic": [0.1, 0.2],
+                        "bm25": {"indices": [1], "values": [1.0]},
+                    }
+                ],
+            },
+        )
+
+        queries = load_sample_queries(file)
+
+        assert len(queries) == 1
+        assert queries[0].label == "mood_calm"
+        assert queries[0].text == "やさしい雰囲気の風景"
 
     def test_version_field_is_optional(self, tmp_path: Path) -> None:
         """version 省略は現行仕様として受け入れる (互換のため)。"""

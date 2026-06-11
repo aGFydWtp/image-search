@@ -3,7 +3,7 @@
 from shared.models.search import ParsedQuery, SearchResultItem
 from shared.qdrant.repository import SearchResult
 
-# スコア合成の重み
+# スコア合成の重み (既定値。設定で上書き可能、Req 4.4)
 _W_VECTOR = 0.65
 _W_MOTIF = 0.15
 _W_COLOR = 0.10
@@ -12,7 +12,25 @@ _W_FREEFORM = 0.05
 
 
 class Reranker:
-    """ベクトル類似度 + payloadメタデータのスコア合成リランカー。"""
+    """ベクトル類似度 + payloadメタデータのスコア合成リランカー。
+
+    重みは設定 (Settings.rerank_w_*) から注入する。既定値は従来の定数と
+    同値のため、注入しない場合の挙動は不変。
+    """
+
+    def __init__(
+        self,
+        w_vector: float = _W_VECTOR,
+        w_motif: float = _W_MOTIF,
+        w_color: float = _W_COLOR,
+        w_brightness: float = _W_BRIGHTNESS,
+        w_freeform: float = _W_FREEFORM,
+    ) -> None:
+        self._w_vector = w_vector
+        self._w_motif = w_motif
+        self._w_color = w_color
+        self._w_brightness = w_brightness
+        self._w_freeform = w_freeform
 
     def rerank(
         self,
@@ -28,11 +46,11 @@ class Reranker:
             freeform_score = self._calc_freeform_match(candidate, parsed_query)
 
             final = (
-                _W_VECTOR * candidate.score
-                + _W_MOTIF * motif_score
-                + _W_COLOR * color_score
-                + _W_BRIGHTNESS * brightness_score
-                + _W_FREEFORM * freeform_score
+                self._w_vector * candidate.score
+                + self._w_motif * motif_score
+                + self._w_color * color_score
+                + self._w_brightness * brightness_score
+                + self._w_freeform * freeform_score
             )
             final = max(0.0, min(1.0, final))
 

@@ -48,8 +48,29 @@ class Settings(BaseSettings):
     firebase_storage_bucket: str = ""
     firebase_storage_prefix: str = ""
 
-    # Vector dimensions
+    # Vector dimensions (image_semantic = SigLIP2 専用。text_semantic は text_vector_dim)
     vector_dim: int = 1152
+
+    # テキスト埋め込み (text_semantic、multilingual-e5)
+    text_embedding_model_id: str = "intfloat/multilingual-e5-large"
+    text_vector_dim: int = 1024
+    text_query_prefix: str = "query: "
+    text_doc_prefix: str = "passage: "
+
+    # BM25 sparse (字句一致チャネル)
+    bm25_model_id: str = "Qdrant/bm25"
+
+    # 検索モード (legacy: 現行 2 系統 / hybrid: 3 系統)。ロールバック手段を兼ねる
+    search_mode: Literal["legacy", "hybrid"] = "legacy"
+    # text_semantic 系統のクエリソース (オフライン比較で raw が最良のため既定 raw)
+    text_branch_query_source: Literal["raw", "rewritten"] = "raw"
+
+    # リランカー重み (既定値は現行定数と同値)
+    rerank_w_vector: float = 0.65
+    rerank_w_motif: float = 0.15
+    rerank_w_color: float = 0.10
+    rerank_w_brightness: float = 0.05
+    rerank_w_freeform: float = 0.05
 
     # Reindex / ValidationGate
     reindex_validation_ratio: float = 0.9

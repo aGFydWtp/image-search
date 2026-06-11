@@ -152,6 +152,13 @@ class TestReadyz:
                 qdrant_api_key=SecretStr("leaky-key"),
                 qdrant_alias="artworks_current",
                 qdrant_collection="artworks_v1",
+                # lifespan が実値を要求するフィールド (Bm25Encoder / Reranker)
+                bm25_model_id="Qdrant/bm25",
+                rerank_w_vector=0.65,
+                rerank_w_motif=0.15,
+                rerank_w_color=0.10,
+                rerank_w_brightness=0.05,
+                rerank_w_freeform=0.05,
             ),
         ):
             tc, patchers = _build_app(resolver, repo)

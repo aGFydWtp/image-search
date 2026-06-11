@@ -16,16 +16,23 @@ from qdrant_client.models import (
     FieldCondition,
     Filter,
     MatchAny,
+    Modifier,
     PayloadSchemaType,
     PointStruct,
     QueryRequest,
+    SparseVectorParams,
     VectorParams,
 )
+from qdrant_client.models import SparseVector as QdrantSparseVector
 
 from shared.models.artwork import ArtworkPayload
 from shared.qdrant.resolver import CollectionResolver
+from shared.sparse.bm25 import SparseVector
 
 logger = logging.getLogger(__name__)
+
+# 系統クエリ表現: dense ベクトル または BM25 sparse
+BranchQuery = list[float] | SparseVector
 
 
 @dataclass
@@ -62,13 +69,20 @@ class QdrantRepository:
         client: QdrantClient,
         resolver: CollectionResolver,
         vector_dim: int,
+        text_vector_dim: int = 1024,
     ) -> None:
         self._client = client
         self._resolver = resolver
+        # image_semantic (SigLIP2) の次元。text_semantic は text_vector_dim (e5)。
         self._vector_dim = vector_dim
+        self._text_vector_dim = text_vector_dim
 
     def ensure_collection(self, physical_name: str) -> None:
-        """指定された物理コレクションが無ければ作成し、payload index を設定する。"""
+        """指定された物理コレクションが無ければ作成し、payload index を設定する。
+
+        スキーマ: per-vector 次元の named dense vectors (image_semantic=SigLIP2 /
+        text_semantic=e5) + sparse `bm25` (IDF はサーバ側 modifier、Req 1.1, 2.1)。
+        """
         if self._client.collection_exists(collection_name=physical_name):
             logger.info(
                 "Collection %s already exists, skipping creation", physical_name
@@ -82,8 +96,11 @@ class QdrantRepository:
                     size=self._vector_dim, distance=Distance.COSINE
                 ),
                 "text_semantic": VectorParams(
-                    size=self._vector_dim, distance=Distance.COSINE
+                    size=self._text_vector_dim, distance=Distance.COSINE
                 ),
+            },
+            sparse_vectors_config={
+                "bm25": SparseVectorParams(modifier=Modifier.IDF),
             },
         )
         logger.info("Created collection %s", physical_name)
@@ -109,11 +126,13 @@ class QdrantRepository:
         text_vector: list[float],
         payload: ArtworkPayload,
         target_collection: str | None = None,
+        bm25_vector: SparseVector | None = None,
     ) -> None:
         """アートワークを upsert する。
 
         ``target_collection`` が与えられればその物理コレクションへ、
         ``None`` なら Resolver が返す現在のエイリアスターゲットへ書き込む。
+        ``bm25_vector`` が与えられれば named sparse vector `bm25` として保存する。
         """
         collection = (
             target_collection
@@ -123,15 +142,21 @@ class QdrantRepository:
         point_id = _artwork_id_to_point_id(artwork_id)
         payload_dict = payload.model_dump(mode="json")
 
+        vector: dict[str, Any] = {
+            "image_semantic": image_vector,
+            "text_semantic": text_vector,
+        }
+        if bm25_vector is not None:
+            vector["bm25"] = QdrantSparseVector(
+                indices=bm25_vector.indices, values=bm25_vector.values
+            )
+
         self._client.upsert(
             collection_name=collection,
             points=[
                 PointStruct(
                     id=point_id,
-                    vector={
-                        "image_semantic": image_vector,
-                        "text_semantic": text_vector,
-                    },
+                    vector=vector,
                     payload=payload_dict,
                 )
             ],
@@ -178,34 +203,40 @@ class QdrantRepository:
 
     def search_multi(
         self,
-        query_vector: list[float],
-        using: list[str],
+        queries: dict[str, BranchQuery],
         filters: SearchFilters | None,
         limit: int,
     ) -> list[list[SearchResult]]:
-        """同一クエリベクトルで複数 named vector を 1 RPC でまとめて検索する。
+        """系統別クエリ表現で複数 named vector を 1 RPC でまとめて検索する。
 
         Args:
-            query_vector: 全系統に共通で使うクエリ埋め込み。
-            using: 検索対象の named vector 名 (例: ["text_semantic", "image_semantic"])。
+            queries: 系統名 → クエリ表現 (dense list[float] | SparseVector)。
+                渡された系統のみ検索する。
             filters: payload prefilter。全系統に同一適用する。
             limit: 系統ごとの取得件数。
 
         Returns:
-            using と同順・同数の系統別結果リスト (各リストはコサイン降順)。
+            queries の挿入順と同順・同数の系統別結果リスト
+            (fuse_rrf へそのまま渡せる)。
+
+        Raises:
+            ValueError: queries が空の場合。
         """
+        if not queries:
+            raise ValueError("queries must not be empty")
+
         collection = self._resolver.resolve()
         query_filter = self._build_filter(filters) if filters else None
 
         requests = [
             QueryRequest(
-                query=query_vector,
+                query=self._to_query_input(branch_query),
                 using=vector_name,
                 filter=query_filter,
                 limit=limit,
                 with_payload=True,
             )
-            for vector_name in using
+            for vector_name, branch_query in queries.items()
         ]
         responses = self._client.query_batch_points(
             collection_name=collection,
@@ -216,6 +247,15 @@ class QdrantRepository:
             [self._to_search_result(point) for point in response.points]
             for response in responses
         ]
+
+    @staticmethod
+    def _to_query_input(branch_query: BranchQuery) -> Any:
+        """系統クエリ表現を Qdrant の query 入力へ変換する。"""
+        if isinstance(branch_query, SparseVector):
+            return QdrantSparseVector(
+                indices=branch_query.indices, values=branch_query.values
+            )
+        return branch_query
 
     @staticmethod
     def _to_search_result(point: Any) -> SearchResult:

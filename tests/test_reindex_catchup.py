@@ -11,10 +11,10 @@ from unittest.mock import MagicMock
 import pytest
 from qdrant_client.models import PointStruct, Record
 
+from services.ingestion.reindex import CatchupResult, ReindexOrchestrator
 from shared.qdrant.alias_admin import AliasAdmin
 from shared.qdrant.repository import QdrantRepository
 from shared.qdrant.validation import ValidationGate
-from services.ingestion.reindex import CatchupResult, ReindexOrchestrator
 
 
 def _record(point_id: int, artwork_id: str) -> Record:

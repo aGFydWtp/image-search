@@ -68,6 +68,10 @@ services:
       REWRITE_MODEL: ${REWRITE_MODEL:-}
       REWRITE_TIMEOUT_S: ${REWRITE_TIMEOUT_S:-5.0}
       VECTOR_DIM: 1152
+      # 検索モード (legacy: 2 系統 / hybrid: e5 + SigLIP2 + bm25 の 3 系統)。
+      # エイリアス切替と対で変更する (ロールバック = エイリアス戻し + legacy 戻し)
+      SEARCH_MODE: ${SEARCH_MODE:-legacy}
+      TEXT_BRANCH_QUERY_SOURCE: ${TEXT_BRANCH_QUERY_SOURCE:-raw}
       LOG_FORMAT: ${LOG_FORMAT:-json}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       SERVICE_NAME: ${SERVICE_NAME_SEARCH:-search}

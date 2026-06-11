@@ -62,7 +62,11 @@ def _mock_deps():
 
 @contextmanager
 def _patched(deps):
-    """5 依存 (parser / rewriter / embedding / qdrant / reranker) を一括パッチ。"""
+    """5 依存 (parser / rewriter / embedding / qdrant / reranker) を一括パッチ。
+
+    _settings は None に固定し legacy 経路を強制する (他テストの lifespan 実行で
+    残留した設定や .env の SEARCH_MODE に影響されないため)。
+    """
     query_parser, query_rewriter, embedding_client, qdrant_repo, reranker = deps
     with (
         patch("services.search.app._query_parser", query_parser),
@@ -70,6 +74,7 @@ def _patched(deps):
         patch("services.search.app._embedding_client", embedding_client),
         patch("services.search.app._qdrant_repo", qdrant_repo),
         patch("services.search.app._reranker", reranker),
+        patch("services.search.app._settings", None),
     ):
         yield
 
@@ -182,7 +187,10 @@ class TestSearchServiceLogic:
             client.post("/api/artworks/search", json={"query": "test"})
 
         call_kwargs = qdrant_repo.search_multi.call_args.kwargs
-        assert call_kwargs["using"] == ["text_semantic", "image_semantic"]
+        assert list(call_kwargs["queries"].keys()) == [
+            "text_semantic",
+            "image_semantic",
+        ]
 
     def test_passes_filters_to_qdrant(self) -> None:
         deps = _mock_deps()

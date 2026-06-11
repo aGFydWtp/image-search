@@ -6,7 +6,9 @@
 from datetime import datetime
 from unittest.mock import MagicMock
 
-from qdrant_client.models import Distance, ScoredPoint
+import pytest
+from qdrant_client.models import Distance, Modifier, ScoredPoint
+from qdrant_client.models import SparseVector as QdrantSparseVector
 
 from shared.models.artwork import ArtworkPayload
 from shared.qdrant.repository import (
@@ -15,6 +17,7 @@ from shared.qdrant.repository import (
     _artwork_id_to_point_id,
 )
 from shared.qdrant.resolver import CollectionResolver
+from shared.sparse.bm25 import SparseVector
 
 
 def _make_resolver(target: str = "artworks_v1") -> CollectionResolver:
@@ -27,9 +30,15 @@ def _make_repo(
     client: MagicMock,
     resolver_target: str = "artworks_v1",
     vector_dim: int = 1152,
+    text_vector_dim: int = 1024,
 ) -> tuple[QdrantRepository, MagicMock]:
     resolver = _make_resolver(resolver_target)
-    repo = QdrantRepository(client=client, resolver=resolver, vector_dim=vector_dim)
+    repo = QdrantRepository(
+        client=client,
+        resolver=resolver,
+        vector_dim=vector_dim,
+        text_vector_dim=text_vector_dim,
+    )
     return repo, resolver
 
 
@@ -79,7 +88,34 @@ class TestEnsureCollection:
         vectors_config = args.kwargs["vectors_config"]
         assert vectors_config["image_semantic"].size == 1152
         assert vectors_config["image_semantic"].distance == Distance.COSINE
-        assert vectors_config["text_semantic"].size == 1152
+        assert vectors_config["text_semantic"].size == 1024
+        assert vectors_config["text_semantic"].distance == Distance.COSINE
+
+    def test_creates_per_vector_dims_from_injected_settings(self) -> None:
+        """image_semantic と text_semantic は別々の注入次元を使う (Req 1.1)。"""
+        client = MagicMock()
+        client.collection_exists.return_value = False
+        repo, _ = _make_repo(client, vector_dim=1152, text_vector_dim=768)
+
+        repo.ensure_collection("artworks_v2")
+
+        vectors_config = client.create_collection.call_args.kwargs["vectors_config"]
+        assert vectors_config["image_semantic"].size == 1152
+        assert vectors_config["text_semantic"].size == 768
+
+    def test_creates_bm25_sparse_vector_with_idf_modifier(self) -> None:
+        """sparse `bm25` は IDF modifier 付きで定義する (Req 2.1)。"""
+        client = MagicMock()
+        client.collection_exists.return_value = False
+        repo, _ = _make_repo(client)
+
+        repo.ensure_collection("artworks_v2")
+
+        sparse_config = client.create_collection.call_args.kwargs[
+            "sparse_vectors_config"
+        ]
+        assert "bm25" in sparse_config
+        assert sparse_config["bm25"].modifier == Modifier.IDF
 
     def test_skips_creation_when_collection_exists(self) -> None:
         client = MagicMock()
@@ -176,6 +212,41 @@ class TestUpsertArtwork:
         point = client.upsert.call_args.kwargs["points"][0]
         assert point.id == _artwork_id_to_point_id("art-001")
 
+    def test_upserts_bm25_sparse_vector_when_provided(self) -> None:
+        """bm25 sparse を受け取った場合は named sparse vector として upsert する (Req 2.1)。"""
+        client = MagicMock()
+        repo, _ = _make_repo(client)
+        bm25 = SparseVector(indices=[3, 14], values=[1.2, 0.8])
+
+        repo.upsert_artwork(
+            artwork_id="art-001",
+            image_vector=_make_vector(),
+            text_vector=_make_vector(val=0.2),
+            payload=_make_payload(),
+            bm25_vector=bm25,
+        )
+
+        point = client.upsert.call_args.kwargs["points"][0]
+        assert point.vector["bm25"] == QdrantSparseVector(
+            indices=[3, 14], values=[1.2, 0.8]
+        )
+
+    def test_upsert_without_bm25_keeps_dense_only_vector_dict(self) -> None:
+        """bm25 未指定 (legacy 経路) では vector dict に bm25 を含めない。"""
+        client = MagicMock()
+        repo, _ = _make_repo(client)
+
+        repo.upsert_artwork(
+            artwork_id="art-001",
+            image_vector=_make_vector(),
+            text_vector=_make_vector(),
+            payload=_make_payload(),
+        )
+
+        point = client.upsert.call_args.kwargs["points"][0]
+        assert "bm25" not in point.vector
+        assert set(point.vector.keys()) == {"image_semantic", "text_semantic"}
+
 
 class TestExists:
     """exists() は毎回 Resolver を経由する。"""
@@ -268,7 +339,7 @@ class TestSearch:
 
 
 class TestSearchMulti:
-    """search_multi() は複数 named vector を 1 RPC で検索する。"""
+    """search_multi() は「系統名 → クエリ表現」の dict を 1 RPC でバッチ検索する。"""
 
     @staticmethod
     def _scored_point(artwork_id: str, score: float) -> ScoredPoint:
@@ -294,8 +365,10 @@ class TestSearchMulti:
         repo, resolver = _make_repo(client, resolver_target="artworks_v3")
 
         repo.search_multi(
-            query_vector=_make_vector(),
-            using=["text_semantic", "image_semantic"],
+            queries={
+                "text_semantic": _make_vector(dim=1024),
+                "image_semantic": _make_vector(dim=1152),
+            },
             filters=None,
             limit=10,
         )
@@ -305,8 +378,29 @@ class TestSearchMulti:
         kwargs = client.query_batch_points.call_args.kwargs
         assert kwargs["collection_name"] == "artworks_v3"
 
-    def test_requests_follow_using_order(self) -> None:
-        """戻り値は using と同順・同数 (系統の順序保証)。"""
+    def test_each_branch_uses_its_own_query_vector(self) -> None:
+        """系統ごとに別のクエリ表現を使う (Req 4.1)。"""
+        client = MagicMock()
+        client.query_batch_points.return_value = [
+            MagicMock(points=[]),
+            MagicMock(points=[]),
+        ]
+        repo, _ = _make_repo(client)
+        e5_vec = _make_vector(dim=1024, val=0.3)
+        siglip_vec = _make_vector(dim=1152, val=0.1)
+
+        repo.search_multi(
+            queries={"text_semantic": e5_vec, "image_semantic": siglip_vec},
+            filters=None,
+            limit=10,
+        )
+
+        requests = client.query_batch_points.call_args.kwargs["requests"]
+        assert requests[0].query == e5_vec
+        assert requests[1].query == siglip_vec
+
+    def test_requests_follow_queries_insertion_order(self) -> None:
+        """戻り値は queries の挿入順と同順・同数 (系統の順序保証)。"""
         client = MagicMock()
         client.query_batch_points.return_value = [
             MagicMock(points=[self._scored_point("text-hit", 0.9)]),
@@ -315,8 +409,10 @@ class TestSearchMulti:
         repo, _ = _make_repo(client)
 
         branches = repo.search_multi(
-            query_vector=_make_vector(),
-            using=["text_semantic", "image_semantic"],
+            queries={
+                "text_semantic": _make_vector(dim=1024),
+                "image_semantic": _make_vector(dim=1152),
+            },
             filters=None,
             limit=10,
         )
@@ -327,6 +423,51 @@ class TestSearchMulti:
         assert branches[0][0].artwork_id == "text-hit"
         assert branches[1][0].artwork_id == "image-hit"
 
+    def test_sparse_query_converts_to_qdrant_sparse_vector(self) -> None:
+        """SparseVector は Qdrant の SparseVector としてリクエストに載る (Req 4.1)。"""
+        client = MagicMock()
+        client.query_batch_points.return_value = [MagicMock(points=[])]
+        repo, _ = _make_repo(client)
+
+        repo.search_multi(
+            queries={"bm25": SparseVector(indices=[5, 9], values=[1.0, 2.0])},
+            filters=None,
+            limit=10,
+        )
+
+        requests = client.query_batch_points.call_args.kwargs["requests"]
+        assert requests[0].using == "bm25"
+        assert requests[0].query == QdrantSparseVector(indices=[5, 9], values=[1.0, 2.0])
+
+    def test_mixed_dense_and_sparse_branches(self) -> None:
+        """dense 2 系統 + sparse 1 系統の混在バッチ (hybrid 構成)。"""
+        client = MagicMock()
+        client.query_batch_points.return_value = [
+            MagicMock(points=[]),
+            MagicMock(points=[]),
+            MagicMock(points=[]),
+        ]
+        repo, _ = _make_repo(client)
+
+        branches = repo.search_multi(
+            queries={
+                "text_semantic": _make_vector(dim=1024),
+                "image_semantic": _make_vector(dim=1152),
+                "bm25": SparseVector(indices=[1], values=[1.0]),
+            },
+            filters=None,
+            limit=10,
+        )
+
+        requests = client.query_batch_points.call_args.kwargs["requests"]
+        assert [r.using for r in requests] == [
+            "text_semantic",
+            "image_semantic",
+            "bm25",
+        ]
+        assert isinstance(requests[2].query, QdrantSparseVector)
+        assert len(branches) == 3
+
     def test_applies_same_filter_to_all_branches(self) -> None:
         client = MagicMock()
         client.query_batch_points.return_value = [
@@ -336,8 +477,10 @@ class TestSearchMulti:
         repo, _ = _make_repo(client)
 
         repo.search_multi(
-            query_vector=_make_vector(),
-            using=["text_semantic", "image_semantic"],
+            queries={
+                "text_semantic": _make_vector(dim=1024),
+                "bm25": SparseVector(indices=[1], values=[1.0]),
+            },
             filters=SearchFilters(motif_tags=["sky"], color_tags=["blue"]),
             limit=5,
         )
@@ -352,8 +495,7 @@ class TestSearchMulti:
         repo, _ = _make_repo(client)
 
         repo.search_multi(
-            query_vector=_make_vector(),
-            using=["text_semantic"],
+            queries={"text_semantic": _make_vector(dim=1024)},
             filters=None,
             limit=5,
         )
@@ -370,8 +512,10 @@ class TestSearchMulti:
         repo, _ = _make_repo(client)
 
         repo.search_multi(
-            query_vector=_make_vector(),
-            using=["text_semantic", "image_semantic"],
+            queries={
+                "text_semantic": _make_vector(dim=1024),
+                "image_semantic": _make_vector(dim=1152),
+            },
             filters=None,
             limit=7,
         )
@@ -388,8 +532,7 @@ class TestSearchMulti:
         repo, _ = _make_repo(client)
 
         branches = repo.search_multi(
-            query_vector=_make_vector(),
-            using=["text_semantic"],
+            queries={"text_semantic": _make_vector(dim=1024)},
             filters=None,
             limit=10,
         )
@@ -398,6 +541,14 @@ class TestSearchMulti:
         assert result.artwork_id == "art-001"
         assert result.score == 0.95
         assert result.title == "Sunset"
+
+    def test_empty_queries_raises_value_error(self) -> None:
+        """Precondition: queries は空でない。"""
+        client = MagicMock()
+        repo, _ = _make_repo(client)
+
+        with pytest.raises(ValueError):
+            repo.search_multi(queries={}, filters=None, limit=10)
 
 
 class TestCount:

@@ -188,3 +188,90 @@ class TestReindexSettingsValidation:
         with patch.dict("os.environ", {"LOG_LEVEL": "FOO"}, clear=True):
             with pytest.raises(ValidationError):
                 Settings(_env_file=None)
+
+
+class TestHybridSettingsDefaults:
+    """e5-bm25-hybrid-reindex で追加される設定の既定値 (Req 1.5, 2.4, 4.4)。"""
+
+    def test_text_embedding_model_id_default(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.text_embedding_model_id == "intfloat/multilingual-e5-large"
+
+    def test_text_vector_dim_default_1024(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.text_vector_dim == 1024
+
+    def test_text_prefixes_default(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.text_query_prefix == "query: "
+            assert settings.text_doc_prefix == "passage: "
+
+    def test_bm25_model_id_default(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.bm25_model_id == "Qdrant/bm25"
+
+    def test_search_mode_default_legacy(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.search_mode == "legacy"
+
+    def test_text_branch_query_source_default_raw(self) -> None:
+        with patch.dict("os.environ", {}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.text_branch_query_source == "raw"
+
+    def test_rerank_weights_default_match_current_constants(self) -> None:
+        """既定値は現行リランカー定数と同値 (挙動不変、Req 4.4)。"""
+        with patch.dict("os.environ", {}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.rerank_w_vector == 0.65
+            assert settings.rerank_w_motif == 0.15
+            assert settings.rerank_w_color == 0.10
+            assert settings.rerank_w_brightness == 0.05
+            assert settings.rerank_w_freeform == 0.05
+
+
+class TestHybridSettingsEnvOverride:
+    """e5-bm25-hybrid-reindex の設定を環境変数から上書きできる。"""
+
+    def test_text_embedding_model_id_override(self) -> None:
+        env = {"TEXT_EMBEDDING_MODEL_ID": "intfloat/multilingual-e5-base"}
+        with patch.dict("os.environ", env, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.text_embedding_model_id == "intfloat/multilingual-e5-base"
+
+    def test_text_vector_dim_override(self) -> None:
+        with patch.dict("os.environ", {"TEXT_VECTOR_DIM": "768"}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.text_vector_dim == 768
+
+    def test_search_mode_override_hybrid(self) -> None:
+        with patch.dict("os.environ", {"SEARCH_MODE": "hybrid"}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.search_mode == "hybrid"
+
+    def test_search_mode_invalid_value_raises(self) -> None:
+        with patch.dict("os.environ", {"SEARCH_MODE": "both"}, clear=True):
+            with pytest.raises(ValidationError):
+                Settings(_env_file=None)
+
+    def test_text_branch_query_source_override_rewritten(self) -> None:
+        env = {"TEXT_BRANCH_QUERY_SOURCE": "rewritten"}
+        with patch.dict("os.environ", env, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.text_branch_query_source == "rewritten"
+
+    def test_text_branch_query_source_invalid_value_raises(self) -> None:
+        env = {"TEXT_BRANCH_QUERY_SOURCE": "original"}
+        with patch.dict("os.environ", env, clear=True):
+            with pytest.raises(ValidationError):
+                Settings(_env_file=None)
+
+    def test_rerank_weight_override(self) -> None:
+        with patch.dict("os.environ", {"RERANK_W_VECTOR": "0.5"}, clear=True):
+            settings = Settings(_env_file=None)
+            assert settings.rerank_w_vector == 0.5

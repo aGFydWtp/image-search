@@ -23,10 +23,9 @@ from typing import Any, Self
 
 import httpx
 
+from services.ingestion.firebase_storage import FirebaseStorageClient
 from shared.config import Settings
 from shared.logging import configure_logging
-
-from services.ingestion.firebase_storage import FirebaseStorageClient
 
 logger = logging.getLogger(__name__)
 
