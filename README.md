@@ -66,6 +66,17 @@ cp .env.example .env
 
 `.env` を編集し、Firebase Storage のバケット名を設定する。Firebase認証情報は `config/firebase-credentials.json` に配置する。
 
+### 2.5. Firebase Storage エミュレータ起動（ローカル開発）
+
+ローカル開発では Firebase Storage エミュレータを使う（`.env` の `FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:9199`）。エミュレータは停止するとデータが消えるため、**必ず `--import` / `--export-on-exit` 付きで起動する**。
+
+```bash
+firebase emulators:start --project demo-no-project \
+  --import=./firebase-data --export-on-exit
+```
+
+`./firebase-data/` は git 管理外。初回エクスポートの取得・健全性確認・データ消失時の復旧手順は [docs/runbooks/firebase-emulator.md](docs/runbooks/firebase-emulator.md) を参照。
+
 ### 3. Qdrant起動
 
 ```bash
