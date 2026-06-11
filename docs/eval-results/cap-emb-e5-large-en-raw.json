@@ -1,0 +1,380 @@
+{
+  "_meta": {
+    "run_at": "2026-06-11T12:49:17",
+    "label": "cap-emb-e5-large-en-raw",
+    "k": 10,
+    "config_id": "e5-large-en",
+    "model_id": "intfloat/multilingual-e5-large",
+    "caption_lang": "en",
+    "query_prefix": "query: ",
+    "doc_prefix": "passage: ",
+    "query_set": "raw",
+    "collection": "artworks_current",
+    "device": "mps",
+    "protocol": "single-vector brute-force cosine (no fusion)",
+    "eval_set_generated_at": "2026-06-10",
+    "total_queries": 34
+  },
+  "summary": {
+    "overall": {
+      "precision": 0.5441176470588235,
+      "recall": 0.603921568627451,
+      "ndcg": 0.6202510785432401,
+      "n": 34
+    },
+    "tag_hit": {
+      "precision": 0.6047619047619047,
+      "recall": 0.7015873015873015,
+      "ndcg": 0.6968438523622549,
+      "n": 21
+    },
+    "tag_miss": {
+      "precision": 0.4461538461538461,
+      "recall": 0.4461538461538461,
+      "ndcg": 0.4965242900663702,
+      "n": 13
+    }
+  },
+  "per_query": [
+    {
+      "id": "q01",
+      "query": "海の絵",
+      "eval_text": "海の絵",
+      "type": "tag_hit",
+      "n_relevant": 54,
+      "precision": 1.0,
+      "recall": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "id": "q02",
+      "query": "木のある風景",
+      "eval_text": "木のある風景",
+      "type": "tag_hit",
+      "n_relevant": 89,
+      "precision": 1.0,
+      "recall": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "id": "q03",
+      "query": "花の絵",
+      "eval_text": "花の絵",
+      "type": "tag_hit",
+      "n_relevant": 52,
+      "precision": 0.9,
+      "recall": 0.9,
+      "ndcg": 0.8899541168509599
+    },
+    {
+      "id": "q04",
+      "query": "鳥がいる絵",
+      "eval_text": "鳥がいる絵",
+      "type": "tag_hit",
+      "n_relevant": 13,
+      "precision": 0.3,
+      "recall": 0.3,
+      "ndcg": 0.30240383049385083
+    },
+    {
+      "id": "q05",
+      "query": "船の絵",
+      "eval_text": "船の絵",
+      "type": "tag_hit",
+      "n_relevant": 18,
+      "precision": 0.7,
+      "recall": 0.7,
+      "ndcg": 0.611755947233009
+    },
+    {
+      "id": "q06",
+      "query": "橋のある風景",
+      "eval_text": "橋のある風景",
+      "type": "tag_hit",
+      "n_relevant": 15,
+      "precision": 1.0,
+      "recall": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "id": "q07",
+      "query": "川の風景",
+      "eval_text": "川の風景",
+      "type": "tag_hit",
+      "n_relevant": 18,
+      "precision": 0.8,
+      "recall": 0.8,
+      "ndcg": 0.7065443116025597
+    },
+    {
+      "id": "q08",
+      "query": "窓のある部屋",
+      "eval_text": "窓のある部屋",
+      "type": "tag_hit",
+      "n_relevant": 31,
+      "precision": 0.5,
+      "recall": 0.5,
+      "ndcg": 0.4950940324881554
+    },
+    {
+      "id": "q09",
+      "query": "鏡のある室内",
+      "eval_text": "鏡のある室内",
+      "type": "tag_hit",
+      "n_relevant": 24,
+      "precision": 0.7,
+      "recall": 0.7,
+      "ndcg": 0.7630946912803436
+    },
+    {
+      "id": "q10",
+      "query": "帽子をかぶった人物",
+      "eval_text": "帽子をかぶった人物",
+      "type": "tag_hit",
+      "n_relevant": 22,
+      "precision": 0.4,
+      "recall": 0.4,
+      "ndcg": 0.39092738420022166
+    },
+    {
+      "id": "q11",
+      "query": "シャンデリアのある部屋",
+      "eval_text": "シャンデリアのある部屋",
+      "type": "tag_hit",
+      "n_relevant": 26,
+      "precision": 0.8,
+      "recall": 0.8,
+      "ndcg": 0.8236998933965708
+    },
+    {
+      "id": "q12",
+      "query": "暖炉のある部屋",
+      "eval_text": "暖炉のある部屋",
+      "type": "tag_hit",
+      "n_relevant": 31,
+      "precision": 0.9,
+      "recall": 0.9,
+      "ndcg": 0.9363792118010481
+    },
+    {
+      "id": "q13",
+      "query": "女性の絵",
+      "eval_text": "女性の絵",
+      "type": "tag_hit",
+      "n_relevant": 38,
+      "precision": 0.3,
+      "recall": 0.3,
+      "ndcg": 0.3746661058764784
+    },
+    {
+      "id": "q14",
+      "query": "ドレスを着た女性",
+      "eval_text": "ドレスを着た女性",
+      "type": "tag_hit",
+      "n_relevant": 23,
+      "precision": 0.7,
+      "recall": 0.7,
+      "ndcg": 0.7471589728148226
+    },
+    {
+      "id": "q15",
+      "query": "丘のある風景",
+      "eval_text": "丘のある風景",
+      "type": "tag_hit",
+      "n_relevant": 15,
+      "precision": 0.4,
+      "recall": 0.4,
+      "ndcg": 0.32506401244400185
+    },
+    {
+      "id": "q16",
+      "query": "椅子のある部屋",
+      "eval_text": "椅子のある部屋",
+      "type": "tag_hit",
+      "n_relevant": 27,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ndcg": 0.0
+    },
+    {
+      "id": "q17",
+      "query": "もの悲しい雰囲気の作品",
+      "eval_text": "もの悲しい雰囲気の作品",
+      "type": "tag_miss",
+      "n_relevant": 24,
+      "precision": 0.4,
+      "recall": 0.4,
+      "ndcg": 0.48864468918810133
+    },
+    {
+      "id": "q18",
+      "query": "劇的で迫力のある場面",
+      "eval_text": "劇的で迫力のある場面",
+      "type": "tag_miss",
+      "n_relevant": 23,
+      "precision": 0.5,
+      "recall": 0.5,
+      "ndcg": 0.48331483694589444
+    },
+    {
+      "id": "q19",
+      "query": "ノスタルジックな雰囲気",
+      "eval_text": "ノスタルジックな雰囲気",
+      "type": "tag_miss",
+      "n_relevant": 28,
+      "precision": 0.2,
+      "recall": 0.2,
+      "ndcg": 0.30523488393970116
+    },
+    {
+      "id": "q20",
+      "query": "幻想的な雰囲気の絵",
+      "eval_text": "幻想的な雰囲気の絵",
+      "type": "tag_miss",
+      "n_relevant": 21,
+      "precision": 0.2,
+      "recall": 0.2,
+      "ndcg": 0.2984900352767555
+    },
+    {
+      "id": "q21",
+      "query": "優雅で上品な作品",
+      "eval_text": "優雅で上品な作品",
+      "type": "tag_miss",
+      "n_relevant": 64,
+      "precision": 0.7,
+      "recall": 0.7,
+      "ndcg": 0.7542686714597936
+    },
+    {
+      "id": "q22",
+      "query": "厳かな雰囲気の絵",
+      "eval_text": "厳かな雰囲気の絵",
+      "type": "tag_miss",
+      "n_relevant": 14,
+      "precision": 0.0,
+      "recall": 0.0,
+      "ndcg": 0.0
+    },
+    {
+      "id": "q23",
+      "query": "遊び心のある楽しい絵",
+      "eval_text": "遊び心のある楽しい絵",
+      "type": "tag_miss",
+      "n_relevant": 16,
+      "precision": 0.1,
+      "recall": 0.1,
+      "ndcg": 0.07336392209936005
+    },
+    {
+      "id": "q24",
+      "query": "印象派の作品",
+      "eval_text": "印象派の作品",
+      "type": "tag_miss",
+      "n_relevant": 126,
+      "precision": 0.6,
+      "recall": 0.6,
+      "ndcg": 0.5734923014668307
+    },
+    {
+      "id": "q25",
+      "query": "水彩で描かれた作品",
+      "eval_text": "水彩で描かれた作品",
+      "type": "tag_miss",
+      "n_relevant": 20,
+      "precision": 0.4,
+      "recall": 0.4,
+      "ndcg": 0.5473983622993501
+    },
+    {
+      "id": "q26",
+      "query": "ラフなスケッチ",
+      "eval_text": "ラフなスケッチ",
+      "type": "tag_miss",
+      "n_relevant": 40,
+      "precision": 1.0,
+      "recall": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "id": "q27",
+      "query": "アールヌーヴォー様式の作品",
+      "eval_text": "アールヌーヴォー様式の作品",
+      "type": "tag_miss",
+      "n_relevant": 26,
+      "precision": 0.4,
+      "recall": 0.4,
+      "ndcg": 0.467122359745432
+    },
+    {
+      "id": "q28",
+      "query": "夕暮れどきの情景",
+      "eval_text": "夕暮れどきの情景",
+      "type": "tag_hit",
+      "n_relevant": 9,
+      "precision": 0.6,
+      "recall": 0.6666666666666666,
+      "ndcg": 0.7496671145951241
+    },
+    {
+      "id": "q29",
+      "query": "雪が積もった景色",
+      "eval_text": "雪が積もった景色",
+      "type": "tag_hit",
+      "n_relevant": 4,
+      "precision": 0.4,
+      "recall": 1.0,
+      "ndcg": 1.0
+    },
+    {
+      "id": "q30",
+      "query": "夜の情景",
+      "eval_text": "夜の情景",
+      "type": "tag_hit",
+      "n_relevant": 4,
+      "precision": 0.4,
+      "recall": 1.0,
+      "ndcg": 0.876848805629635
+    },
+    {
+      "id": "q31",
+      "query": "嵐のような荒れた天気",
+      "eval_text": "嵐のような荒れた天気",
+      "type": "tag_hit",
+      "n_relevant": 6,
+      "precision": 0.4,
+      "recall": 0.6666666666666666,
+      "ndcg": 0.6508562437134189
+    },
+    {
+      "id": "q32",
+      "query": "読書をしている人",
+      "eval_text": "読書をしている人",
+      "type": "tag_hit",
+      "n_relevant": 5,
+      "precision": 0.5,
+      "recall": 1.0,
+      "ndcg": 0.9896062251871524
+    },
+    {
+      "id": "q33",
+      "query": "都会の街並み",
+      "eval_text": "都会の街並み",
+      "type": "tag_miss",
+      "n_relevant": 11,
+      "precision": 0.7,
+      "recall": 0.7,
+      "ndcg": 0.8006937664098819
+    },
+    {
+      "id": "q34",
+      "query": "子どもが描かれた絵",
+      "eval_text": "子どもが描かれた絵",
+      "type": "tag_miss",
+      "n_relevant": 13,
+      "precision": 0.6,
+      "recall": 0.6,
+      "ndcg": 0.6627919420317118
+    }
+  ]
+}

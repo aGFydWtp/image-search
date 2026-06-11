@@ -15,12 +15,21 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
+import sys
 import urllib.request
 from datetime import datetime
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.eval_metrics import (  # noqa: E402
+    aggregate,
+    ndcg_at_k,
+    precision_at_k,
+    recall_at_k,
+)
+
 EVAL_SET_PATH = REPO_ROOT / "config" / "eval_queries.json"
 RESULTS_DIR = REPO_ROOT / "docs" / "eval-results"
 SEARCH_URL = "http://localhost:8000/api/artworks/search"
@@ -35,41 +44,6 @@ def search(query: str, limit: int) -> list[str]:
     )
     res = json.load(urllib.request.urlopen(req, timeout=60))
     return [item["artwork_id"] for item in res["items"]]
-
-
-def precision_at_k(ranked: list[str], relevant: set[str], k: int) -> float:
-    top = ranked[:k]
-    if not top:
-        return 0.0
-    return sum(1 for r in top if r in relevant) / len(top)
-
-
-def recall_at_k(ranked: list[str], relevant: set[str], k: int) -> float:
-    """capped recall: 分母は min(|relevant|, k)。正解が k 件超でも 1.0 に到達可能。"""
-    if not relevant:
-        return 0.0
-    hits = sum(1 for r in ranked[:k] if r in relevant)
-    return hits / min(len(relevant), k)
-
-
-def ndcg_at_k(ranked: list[str], relevant: set[str], k: int) -> float:
-    dcg = sum(
-        1.0 / math.log2(i + 2) for i, r in enumerate(ranked[:k]) if r in relevant
-    )
-    ideal_hits = min(len(relevant), k)
-    idcg = sum(1.0 / math.log2(i + 2) for i in range(ideal_hits))
-    return dcg / idcg if idcg > 0 else 0.0
-
-
-def aggregate(rows: list[dict]) -> dict[str, float]:
-    if not rows:
-        return {"precision": 0.0, "recall": 0.0, "ndcg": 0.0, "n": 0}
-    return {
-        "precision": sum(r["precision"] for r in rows) / len(rows),
-        "recall": sum(r["recall"] for r in rows) / len(rows),
-        "ndcg": sum(r["ndcg"] for r in rows) / len(rows),
-        "n": len(rows),
-    }
 
 
 def main() -> None:

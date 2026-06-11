@@ -1,0 +1,22 @@
+{
+  "feature_name": "caption-embedding-offline-eval",
+  "created_at": "2026-06-11T01:53:25Z",
+  "updated_at": "2026-06-11T12:30:00Z",
+  "language": "ja",
+  "phase": "implementation",
+  "approvals": {
+    "requirements": {
+      "generated": true,
+      "approved": true
+    },
+    "design": {
+      "generated": true,
+      "approved": true
+    },
+    "tasks": {
+      "generated": true,
+      "approved": true
+    }
+  },
+  "ready_for_implementation": true
+}

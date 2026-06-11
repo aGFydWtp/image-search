@@ -1,0 +1,178 @@
+{
+  "_meta": {
+    "generated_at": "2026-06-11T12:39:32",
+    "rewrite_model": "qwen/qwen3.5-9b"
+  },
+  "queries": {
+    "q01": {
+      "original": "海の絵",
+      "rewritten": "A seascape painting depicting the ocean. sea, ocean, water",
+      "fallback": false
+    },
+    "q02": {
+      "original": "木のある風景",
+      "rewritten": "A landscape featuring trees and natural scenery. trees, landscape, nature, outdoors",
+      "fallback": false
+    },
+    "q03": {
+      "original": "花の絵",
+      "rewritten": "A painting featuring flowers. floral, botanical, nature",
+      "fallback": false
+    },
+    "q04": {
+      "original": "鳥がいる絵",
+      "rewritten": "A painting featuring birds. bird, nature, wildlife",
+      "fallback": false
+    },
+    "q05": {
+      "original": "船の絵",
+      "rewritten": "A painting of a boat. boat, ship, vessel, water",
+      "fallback": false
+    },
+    "q06": {
+      "original": "橋のある風景",
+      "rewritten": "A landscape featuring a bridge. scenic, bridge, outdoors",
+      "fallback": false
+    },
+    "q07": {
+      "original": "川の風景",
+      "rewritten": "A scenic view of a river landscape. river, water, nature, scenery",
+      "fallback": false
+    },
+    "q08": {
+      "original": "窓のある部屋",
+      "rewritten": "A room featuring a window. interior, window, room",
+      "fallback": false
+    },
+    "q09": {
+      "original": "鏡のある室内",
+      "rewritten": "An interior room featuring a mirror. indoor, mirror, reflection, room",
+      "fallback": false
+    },
+    "q10": {
+      "original": "帽子をかぶった人物",
+      "rewritten": "A figure wearing a hat. person, hat, headwear",
+      "fallback": false
+    },
+    "q11": {
+      "original": "シャンデリアのある部屋",
+      "rewritten": "A room featuring an ornate chandelier hanging from the ceiling. interior, chandelier, elegant, lighting",
+      "fallback": false
+    },
+    "q12": {
+      "original": "暖炉のある部屋",
+      "rewritten": "A cozy room featuring a warm fireplace. interior, fireplace, warm, home",
+      "fallback": false
+    },
+    "q13": {
+      "original": "女性の絵",
+      "rewritten": "A depiction of a woman. female figure, portrait",
+      "fallback": false
+    },
+    "q14": {
+      "original": "ドレスを着た女性",
+      "rewritten": "A woman wearing an elegant dress. female figure, dress, fashion",
+      "fallback": false
+    },
+    "q15": {
+      "original": "丘のある風景",
+      "rewritten": "A landscape featuring rolling hills and open vistas. hills, landscape, scenery, nature",
+      "fallback": false
+    },
+    "q16": {
+      "original": "椅子のある部屋",
+      "rewritten": "A room featuring a chair. interior, furniture, chair, room",
+      "fallback": false
+    },
+    "q17": {
+      "original": "もの悲しい雰囲気の作品",
+      "rewritten": "A melancholic artwork filled with a sorrowful and sad atmosphere. melancholy, sad, gloomy, somber",
+      "fallback": false
+    },
+    "q18": {
+      "original": "劇的で迫力のある場面",
+      "rewritten": "A dramatic and powerful scene filled with intense energy and impact. dramatic, intense, forceful, action",
+      "fallback": false
+    },
+    "q19": {
+      "original": "ノスタルジックな雰囲気",
+      "rewritten": "A nostalgic atmosphere evoking memories of the past. nostalgic, vintage, warm, sentimental",
+      "fallback": false
+    },
+    "q20": {
+      "original": "幻想的な雰囲気の絵",
+      "rewritten": "An artwork with an ethereal and dreamlike atmosphere. fantasy, mystical, surreal, otherworldly",
+      "fallback": false
+    },
+    "q21": {
+      "original": "優雅で上品な作品",
+      "rewritten": "An elegant and refined artwork exuding sophistication and grace. elegant, sophisticated, graceful, upscale",
+      "fallback": false
+    },
+    "q22": {
+      "original": "厳かな雰囲気の絵",
+      "rewritten": "A solemn artwork with a reverent and quiet atmosphere. solemn, serious, respectful, muted tones",
+      "fallback": false
+    },
+    "q23": {
+      "original": "遊び心のある楽しい絵",
+      "rewritten": "A playful and cheerful artwork filled with whimsical charm. playful, fun, joyful, lighthearted",
+      "fallback": false
+    },
+    "q24": {
+      "original": "印象派の作品",
+      "rewritten": "An Impressionist artwork characterized by loose brushwork and vibrant light. impressionism, painterly, soft focus, natural light",
+      "fallback": false
+    },
+    "q25": {
+      "original": "水彩で描かれた作品",
+      "rewritten": "A delicate artwork painted in watercolor style. soft, fluid, translucent, watercolor",
+      "fallback": false
+    },
+    "q26": {
+      "original": "ラフなスケッチ",
+      "rewritten": "A rough, loose sketch with an unfinished, spontaneous feel. rough, sketch, drafty, unpolished",
+      "fallback": false
+    },
+    "q27": {
+      "original": "アールヌーヴォー様式の作品",
+      "rewritten": "An Art Nouveau style artwork featuring flowing organic lines and elegant curves. art nouveau, organic, flowing, decorative",
+      "fallback": false
+    },
+    "q28": {
+      "original": "夕暮れどきの情景",
+      "rewritten": "A scene at dusk with warm, fading light and soft shadows. sunset, twilight, evening, golden hour, horizon",
+      "fallback": false
+    },
+    "q29": {
+      "original": "雪が積もった景色",
+      "rewritten": "A landscape covered in accumulated snow. snowy, winter, white, serene",
+      "fallback": false
+    },
+    "q30": {
+      "original": "夜の情景",
+      "rewritten": "A night scene capturing the atmosphere of darkness and evening. night, dark, scenery",
+      "fallback": false
+    },
+    "q31": {
+      "original": "嵐のような荒れた天気",
+      "rewritten": "A turbulent scene depicting stormy weather with rough, chaotic skies and winds. storm, turbulent, rough, dark, dramatic",
+      "fallback": false
+    },
+    "q32": {
+      "original": "読書をしている人",
+      "rewritten": "A person engrossed in reading a book. reading, books, literature, focused",
+      "fallback": false
+    },
+    "q33": {
+      "original": "都会の街並み",
+      "rewritten": "A bustling cityscape featuring urban architecture and streetscapes. city, urban, buildings, skyline",
+      "fallback": false
+    },
+    "q34": {
+      "original": "子どもが描かれた絵",
+      "rewritten": "A painting featuring children as the central subject. child, drawing, illustration",
+      "fallback": false
+    }
+  }
+}
