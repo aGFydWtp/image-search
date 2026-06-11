@@ -2,6 +2,8 @@
 
 import copy
 
+import pytest
+
 from services.search.fusion import fuse_rrf
 from shared.qdrant.repository import SearchResult
 
@@ -59,7 +61,7 @@ class TestFuseRrfRanking:
 
 
 class TestFuseRrfCosineScore:
-    """score フィールドはコサインの最大値を保持する (Reranker 前提の維持)。"""
+    """score フィールドは Reranker 互換の [0,1] スコアを保持する。"""
 
     def test_duplicate_keeps_max_cosine(self) -> None:
         text_branch = [_result("a", 0.6)]
@@ -87,6 +89,34 @@ class TestFuseRrfCosineScore:
 
         for r in fused:
             assert 0.0 <= r.score <= 1.0
+
+    def test_bm25_score_does_not_override_dense_cosine(self) -> None:
+        text_branch = [_result("a", 0.72)]
+        bm25_branch = [_result("a", 18.0)]
+
+        fused = fuse_rrf(
+            [text_branch, bm25_branch],
+            limit=10,
+            branch_names=["text_semantic", "bm25"],
+        )
+
+        assert len(fused) == 1
+        assert fused[0].score == 0.72
+
+    def test_bm25_only_score_is_normalized(self) -> None:
+        bm25_branch = [_result("a", 20.0)]
+
+        fused = fuse_rrf([bm25_branch], limit=10, branch_names=["bm25"])
+
+        assert len(fused) == 1
+        assert fused[0].score == pytest.approx(20.0 / 30.0)
+
+    def test_branch_names_omitted_keeps_legacy_dense_behavior(self) -> None:
+        branch = [_result("a", 2.0)]
+
+        fused = fuse_rrf([branch], limit=10)
+
+        assert fused[0].score == 2.0
 
 
 class TestFuseRrfEdgeCases:
@@ -121,3 +151,10 @@ class TestFuseRrfEdgeCases:
         assert [[(r.artwork_id, r.score) for r in b] for b in [text_branch, image_branch]] == [
             [(r.artwork_id, r.score) for r in b] for b in snapshot
         ]
+
+    def test_normalizing_bm25_only_does_not_mutate_input(self) -> None:
+        bm25_branch = [_result("a", 20.0)]
+
+        fuse_rrf([bm25_branch], limit=10, branch_names=["bm25"])
+
+        assert bm25_branch[0].score == 20.0

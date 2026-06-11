@@ -9,6 +9,7 @@
 from contextlib import contextmanager
 from unittest.mock import MagicMock, patch
 
+import pytest
 from fastapi.testclient import TestClient
 
 from shared.clients.embedding import EmbeddingError
@@ -168,6 +169,22 @@ class TestHybridBranchConstruction:
         )
         queries = deps["qdrant_repo"].search_multi.call_args.kwargs["queries"]
         assert queries["bm25"] == SparseVector(indices=[5, 9], values=[1.0, 1.0])
+
+    def test_bm25_only_candidate_score_is_normalized_before_rerank(self) -> None:
+        """BM25 の生スコアを Reranker の [0,1] 前提へ持ち込まない。"""
+        deps = _mock_deps()
+        deps["qdrant_repo"].search_multi.return_value = [
+            [],
+            [],
+            [_make_search_result("bm25-only", score=20.0)],
+        ]
+
+        response = _post_search(deps)
+
+        assert response.status_code == 200
+        candidates = deps["reranker"].rerank.call_args.args[0]
+        assert candidates[0].artwork_id == "bm25-only"
+        assert candidates[0].score == pytest.approx(20.0 / 30.0)
 
     def test_legacy_mode_does_not_call_e5_or_bm25(self) -> None:
         """legacy モードでは現行経路を完全維持 (e5/bm25 を呼ばない)。"""

@@ -8,7 +8,7 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
-from services.search.fusion import fuse_rrf
+from services.search.fusion import BM25_BRANCH_NAME, fuse_rrf
 from shared.models.ingestion import IndexRequest, IndexResponse
 from shared.models.search import SearchRequest, SearchResponse
 from shared.qdrant.repository import SearchFilters
@@ -211,7 +211,7 @@ def _build_hybrid_branches(
         try:
             sparse = _bm25_encoder.embed_query(rewritten)
             if sparse.indices:
-                branches["bm25"] = sparse
+                branches[BM25_BRANCH_NAME] = sparse
             else:
                 logger.warning(
                     "search branch skipped",
@@ -287,7 +287,8 @@ def search_artworks(req: SearchRequest) -> SearchResponse:
             filters=filters if has_filters else None,
             limit=fetch_limit,
         )
-        candidates = fuse_rrf(branches, limit=req.limit)
+        branch_names = list(branch_queries.keys())
+        candidates = fuse_rrf(branches, limit=req.limit, branch_names=branch_names)
         # 抽出タグがインデックスに存在しない場合 (例: night タグ付き作品ゼロ)、
         # MatchAny フィルタが全件除外して 0 件になる。その際はフィルタを外して
         # フィルタなしの融合検索にフォールバックする (1 回のみ)。
@@ -301,7 +302,7 @@ def search_artworks(req: SearchRequest) -> SearchResponse:
                 filters=None,
                 limit=fetch_limit,
             )
-            candidates = fuse_rrf(branches, limit=req.limit)
+            candidates = fuse_rrf(branches, limit=req.limit, branch_names=branch_names)
             fallback_used = True
     except Exception as e:
         logger.error("Qdrant search error: %s", e)
