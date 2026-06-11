@@ -2,6 +2,8 @@
  * QueryInfo — クエリ解析結果（semantic_query、フィルタタグ）の可視化コンポーネント。
  */
 
+import { createFilterChip } from "./match-display.js";
+
 let _el = null;
 
 /**
@@ -36,26 +38,25 @@ export function renderQueryInfo(parsedQuery) {
 
   // semantic_query テキスト
   const queryText = document.createElement("span");
+  queryText.className = "query-info-text";
   queryText.textContent = `「${semantic_query}」`;
   inner.appendChild(queryText);
 
-  // motif_tags バッジ（緑系）
+  // 抽出された検索条件 (カテゴリラベル付きチップ)
+  const arrow = document.createElement("span");
+  arrow.className = "query-info-arrow";
+  arrow.textContent = "から抽出した条件:";
+  inner.appendChild(arrow);
+
   if (hasMotif) {
     for (const tag of filters.motif_tags) {
-      const badge = document.createElement("span");
-      badge.className = "badge badge-motif";
-      badge.textContent = tag;
-      inner.appendChild(badge);
+      inner.appendChild(createFilterChip("motif", tag));
     }
   }
 
-  // color_tags バッジ（青系）
   if (hasColor) {
     for (const tag of filters.color_tags) {
-      const badge = document.createElement("span");
-      badge.className = "badge badge-color";
-      badge.textContent = tag;
-      inner.appendChild(badge);
+      inner.appendChild(createFilterChip("color", tag));
     }
   }
 

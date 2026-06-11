@@ -1,25 +1,23 @@
 /* === CSS Custom Properties === */
 :root {
-    --color-bg: #f5f5f5;
+    --color-bg: #faf9f6;
     --color-surface: #ffffff;
-    --color-text: #1a1a1a;
-    --color-text-secondary: #666666;
-    --color-primary: #2563eb;
-    --color-primary-hover: #1d4ed8;
-    --color-border: #e0e0e0;
+    --color-text: #26231d;
+    --color-text-secondary: #6f6a60;
+    --color-accent: #b45309;
+    --color-accent-strong: #d97706;
+    --color-accent-soft: rgba(180, 83, 9, 0.22);
+    --color-border: #e8e4da;
     --color-error: #dc2626;
-    --color-badge-motif: #16a34a;
-    --color-badge-motif-bg: #dcfce7;
-    --color-badge-color: #2563eb;
-    --color-badge-color-bg: #dbeafe;
+    --color-chip-bg: #f3f1ea;
     --spacing-xs: 0.25rem;
     --spacing-sm: 0.5rem;
     --spacing-md: 1rem;
     --spacing-lg: 1.5rem;
-    --spacing-xl: 2rem;
-    --radius: 8px;
-    --shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.15);
+    --spacing-xl: 2.5rem;
+    --radius: 12px;
+    --shadow: 0 1px 4px rgba(40, 35, 25, 0.08);
+    --shadow-hover: 0 12px 32px rgba(40, 35, 25, 0.16);
 }
 
 /* === Reset & Base === */
@@ -30,26 +28,45 @@
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", Roboto, sans-serif;
     background: var(--color-bg);
     color: var(--color-text);
     line-height: 1.6;
+    min-height: 100vh;
 }
 
 /* === Header === */
 .app-header {
     text-align: center;
-    padding: var(--spacing-lg) var(--spacing-md);
+    padding: var(--spacing-xl) var(--spacing-md) var(--spacing-lg);
 }
 
 .app-header h1 {
-    font-size: 1.5rem;
-    font-weight: 600;
+    font-size: 1.9rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.app-header .tagline {
+    margin-top: var(--spacing-xs);
+    font-size: 0.9rem;
+    letter-spacing: 0.12em;
+    color: var(--color-text-secondary);
+}
+
+.app-header::after {
+    content: "";
+    display: block;
+    width: 56px;
+    height: 2px;
+    margin: var(--spacing-md) auto 0;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--color-accent-strong), transparent);
 }
 
 /* === Search Form === */
 #search-section {
-    max-width: 640px;
+    max-width: 680px;
     margin: 0 auto var(--spacing-xl);
     padding: 0 var(--spacing-md);
 }
@@ -57,41 +74,54 @@ body {
 .search-input-wrapper {
     display: flex;
     gap: var(--spacing-sm);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    padding: 6px;
+    box-shadow: var(--shadow);
+    transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.search-input-wrapper:focus-within {
+    border-color: var(--color-accent-strong);
+    box-shadow: 0 0 0 4px var(--color-accent-soft);
 }
 
 #search-input {
     flex: 1;
     padding: var(--spacing-sm) var(--spacing-md);
-    font-size: 1rem;
-    border: 2px solid var(--color-border);
-    border-radius: var(--radius);
+    font-size: 1.05rem;
+    background: transparent;
+    color: var(--color-text);
+    border: none;
     outline: none;
-    transition: border-color 0.2s;
 }
 
-#search-input:focus {
-    border-color: var(--color-primary);
+#search-input::placeholder {
+    color: var(--color-text-secondary);
 }
 
 #search-button {
     padding: var(--spacing-sm) var(--spacing-lg);
     font-size: 1rem;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: 0.08em;
     color: #fff;
-    background: var(--color-primary);
+    background: linear-gradient(135deg, var(--color-accent-strong), var(--color-accent));
     border: none;
-    border-radius: var(--radius);
+    border-radius: 999px;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: filter 0.2s, transform 0.15s;
     white-space: nowrap;
 }
 
 #search-button:hover:not(:disabled) {
-    background: var(--color-primary-hover);
+    filter: brightness(1.08);
+    transform: translateY(-1px);
 }
 
 #search-button:disabled {
-    opacity: 0.5;
+    opacity: 0.4;
     cursor: not-allowed;
 }
 
@@ -100,14 +130,15 @@ body {
     font-size: 0.8rem;
     color: var(--color-text-secondary);
     margin-top: var(--spacing-xs);
+    padding-right: var(--spacing-md);
 }
 
 /* === Query Info === */
 #query-info {
-    max-width: 960px;
+    max-width: 1200px;
     margin: 0 auto var(--spacing-md);
     padding: 0 var(--spacing-md);
-    font-size: 0.9rem;
+    font-size: 1rem;
     color: var(--color-text-secondary);
 }
 
@@ -118,64 +149,212 @@ body {
     gap: var(--spacing-sm);
 }
 
-/* === Badge / Tag === */
-.badge {
-    display: inline-block;
-    padding: 2px 8px;
-    font-size: 0.75rem;
-    font-weight: 500;
-    border-radius: 12px;
-    line-height: 1.4;
+.query-info-text {
+    font-weight: 600;
+    color: var(--color-text);
 }
 
-.badge-motif {
-    color: var(--color-badge-motif);
-    background: var(--color-badge-motif-bg);
-}
-
-.badge-color {
-    color: var(--color-badge-color);
-    background: var(--color-badge-color-bg);
-}
-
-.badge-reason {
+.query-info-arrow {
+    font-size: 0.85rem;
     color: var(--color-text-secondary);
-    background: var(--color-bg);
+}
+
+/* === Filter Chip (クエリ解釈: カテゴリラベル + 値の分割チップ) === */
+.filter-chip {
+    display: inline-flex;
+    align-items: stretch;
+    overflow: hidden;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    background: var(--color-surface);
     border: 1px solid var(--color-border);
+    border-radius: 9px;
+    box-shadow: var(--shadow);
+}
+
+.filter-chip-kind {
+    padding: 3px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    color: var(--color-text-secondary);
+    background: var(--color-chip-bg);
+    border-right: 1px solid var(--color-border);
+}
+
+.filter-chip-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 11px;
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.filter-chip-value .match-swatch {
+    width: 13px;
+    height: 13px;
+}
+
+/* === Match List (マッチ理由: アイコン + 構造化テキストの行) === */
+.match-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: var(--spacing-sm);
+    padding-top: var(--spacing-sm);
+    border-top: 1px dashed var(--color-border);
+}
+
+.match-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    color: var(--color-text);
+}
+
+.match-icon {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--color-chip-bg);
+    color: var(--color-accent);
+}
+
+.match-icon svg {
+    width: 15px;
+    height: 15px;
+}
+
+.match-swatch {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid rgba(40, 35, 25, 0.12);
+    flex: none;
+}
+
+.match-swatch-light {
+    border-color: rgba(40, 35, 25, 0.3);
+}
+
+.match-value {
+    font-weight: 700;
+}
+
+/* === Score Meter (一致度: リングゲージ + 横に数字/ラベル) === */
+.score-meter {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.score-ring {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    transform: rotate(-90deg);
+    display: block;
+}
+
+.score-ring-track {
+    fill: none;
+    stroke: var(--color-border);
+    stroke-width: 5;
+}
+
+.score-ring-fill {
+    fill: none;
+    stroke: var(--color-accent-strong);
+    stroke-width: 5;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.7s ease;
+}
+
+.score-meter-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+}
+
+.score-meter-value {
+    font-size: 1.15rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+}
+
+.score-meter-value small {
+    font-size: 0.6em;
+    font-weight: 700;
+    margin-left: 1px;
+    color: var(--color-text-secondary);
+}
+
+.score-meter-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: var(--color-text-secondary);
 }
 
 /* === Results === */
 #results-section {
     max-width: 1200px;
     margin: 0 auto;
-    padding: 0 var(--spacing-md);
+    padding: 0 var(--spacing-md) var(--spacing-xl);
 }
 
 #results-header {
     margin-bottom: var(--spacing-md);
     font-size: 0.9rem;
+    letter-spacing: 0.04em;
     color: var(--color-text-secondary);
 }
 
 /* === Result Grid (Responsive) === */
 .result-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: var(--spacing-md);
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: var(--spacing-lg);
 }
 
 /* === Result Card === */
 .result-card {
     background: var(--color-surface);
+    border: 1px solid var(--color-border);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     overflow: hidden;
-    transition: box-shadow 0.2s;
-    position: relative;
+    cursor: pointer;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+    animation: card-in 0.5s ease backwards;
 }
 
 .result-card:hover {
+    transform: translateY(-4px);
     box-shadow: var(--shadow-hover);
+    border-color: var(--color-accent-soft);
+}
+
+@keyframes card-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.result-card-frame {
+    position: relative;
+    overflow: hidden;
 }
 
 .result-card-image {
@@ -183,17 +362,33 @@ body {
     aspect-ratio: 4 / 3;
     object-fit: cover;
     display: block;
-    background: var(--color-bg);
+    background: #efede8;
+    transition: transform 0.45s ease;
+}
+
+.result-card:hover .result-card-image {
+    transform: scale(1.05);
 }
 
 .result-card-body {
     padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md);
 }
 
+.result-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+}
+
+.result-card-titles {
+    min-width: 0;
+}
+
 .result-card-title {
-    font-size: 0.95rem;
-    font-weight: 600;
-    margin-bottom: 2px;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -202,45 +397,124 @@ body {
 .result-card-artist {
     font-size: 0.8rem;
     color: var(--color-text-secondary);
-    margin-bottom: var(--spacing-sm);
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.result-card-reasons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-}
-
-/* === Card Overlay (hover/tap detail) === */
-.result-card-overlay {
-    position: absolute;
+/* === Lightbox === */
+.lightbox {
+    position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.75);
-    color: #fff;
+    z-index: 100;
     display: flex;
     flex-direction: column;
-    justify-content: center;
     align-items: center;
-    padding: var(--spacing-md);
-    opacity: 0;
-    transition: opacity 0.2s;
-    pointer-events: none;
+    justify-content: center;
+    padding: var(--spacing-lg);
+    background: rgba(250, 249, 246, 0.93);
+    backdrop-filter: blur(12px);
+    animation: lightbox-fade 0.25s ease;
 }
 
-.result-card:hover .result-card-overlay {
-    opacity: 1;
+@keyframes lightbox-fade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
 }
 
-.result-card-overlay .score {
-    font-size: 1.5rem;
-    font-weight: 700;
-    margin-bottom: var(--spacing-sm);
+.lightbox-figure {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: min(1100px, 94vw);
+    animation: lightbox-zoom 0.3s ease;
 }
 
-.result-card-overlay .reasons-list {
-    list-style: none;
+@keyframes lightbox-zoom {
+    from { opacity: 0; transform: scale(0.96); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+.lightbox-image {
+    max-width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+    border-radius: 6px;
+    box-shadow: 0 20px 60px rgba(40, 35, 25, 0.35);
+}
+
+.lightbox-caption {
+    margin-top: var(--spacing-lg);
     text-align: center;
-    font-size: 0.85rem;
+    max-width: 760px;
+}
+
+.lightbox-title {
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.lightbox-meta {
+    margin-top: 4px;
+    font-size: 1.05rem;
+    color: var(--color-text-secondary);
+}
+
+/* ライトボックス: 一致度リング + マッチ理由の横並びパネル */
+.lightbox-match-panel {
+    margin-top: var(--spacing-md);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-lg);
+    text-align: left;
+    padding: var(--spacing-md) var(--spacing-lg);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.lightbox-match-panel .score-ring {
+    width: 44px;
+    height: 44px;
+}
+
+.lightbox-match-panel .score-meter-value {
+    font-size: 1.5rem;
+}
+
+.lightbox-match-panel .match-list {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+}
+
+.lightbox-match-panel .match-row {
+    font-size: 1.02rem;
+}
+
+.lightbox-close {
+    position: absolute;
+    top: var(--spacing-md);
+    right: var(--spacing-lg);
+    width: 46px;
+    height: 46px;
+    font-size: 1.4rem;
+    line-height: 1;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+}
+
+.lightbox-close:hover {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
 }
 
 /* === Loading === */
@@ -254,7 +528,7 @@ body {
     width: 32px;
     height: 32px;
     border: 3px solid var(--color-border);
-    border-top-color: var(--color-primary);
+    border-top-color: var(--color-accent-strong);
     border-radius: 50%;
     margin: 0 auto var(--spacing-sm);
     animation: spin 0.8s linear infinite;
@@ -278,22 +552,29 @@ body {
 /* === Mobile (< 768px) === */
 @media (max-width: 768px) {
     .result-grid {
-        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: var(--spacing-md);
     }
 
     .app-header h1 {
-        font-size: 1.2rem;
+        font-size: 1.4rem;
     }
 
     #search-section {
         padding: 0 var(--spacing-sm);
     }
 
-    .result-card-overlay {
-        opacity: 0;
+    .lightbox-image {
+        max-height: 58vh;
     }
+}
 
-    .result-card-overlay.active {
-        opacity: 1;
+@media (prefers-reduced-motion: reduce) {
+    .result-card,
+    .result-card-image,
+    .lightbox,
+    .lightbox-figure {
+        animation: none;
+        transition: none;
     }
 }
